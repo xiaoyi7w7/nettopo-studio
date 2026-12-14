@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Dropdown, message, Space, Switch } from 'antd';
-import { ApartmentOutlined, DownloadOutlined, FileImageOutlined, UploadOutlined } from '@ant-design/icons';
+import { Button, Dropdown, Input, Modal, Popconfirm, Space, Switch, message } from 'antd';
+import {
+  ApartmentOutlined,
+  DeleteOutlined,
+  DownloadOutlined,
+  EditOutlined,
+  FileImageOutlined,
+  PlusOutlined,
+  UploadOutlined,
+} from '@ant-design/icons';
 import { Graph, Cell } from '@antv/x6';
 import { Transform } from '@antv/x6-plugin-transform';
 import '@antv/x6-plugin-transform/dist/index.css';
@@ -51,7 +59,13 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
     target: { kind: 'blank' },
   });
 
+  const [legendModalOpen, setLegendModalOpen] = useState(false);
+  const [draftCables, setDraftCables] = useState<
+    Array<{ name: string; color: string; dashed?: boolean }>
+  >([]);
+
   const currentProject = useProjectStore((s) => s.currentProject);
+  const updateSettings = useProjectStore((s) => s.updateSettings);
   const updateDevicePosition = useProjectStore((s) => s.updateDevicePosition);
   const duplicateDevice = useProjectStore((s) => s.duplicateDevice);
   const removeDeviceFromCanvas = useProjectStore((s) => s.removeDeviceFromCanvas);
@@ -518,7 +532,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
             })
           );
         } else {
-          // EVE-NG 平行线 + 两端各自独立接口标签
+          // EVE-NG 平行线 + 两端各自独立接口标签 + 堆叠线虚线圈
           const total = edge.links.length;
           const dx = tgtPt.cx - srcPt.cx;
           const dy = tgtPt.cy - srcPt.cy;
@@ -526,11 +540,19 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
           const nx = -dy / dist;
           const ny = dx / dist;
 
+          // 方向自适应端口标签位置：朝上的线离设备近，朝下的线离设备远（避开设备名）
+          const isHorizontal = Math.abs(dy) < Math.abs(dx) * 0.45;
+          const srcPos = isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34;
+          const tgtPos = isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66;
+
+          const isStackEdge =
+            total >= 2 && edge.links.every((l) => l.cableType.includes('堆叠'));
+
           edge.links.forEach((lnk, idx) => {
             const cableCfg = cableColorMap.get(lnk.cableType);
             const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#475569';
             const offsetIndex = idx - (total - 1) / 2;
-            const offsetPx = offsetIndex * 22;
+            const offsetPx = offsetIndex * (isStackEdge ? 14 : 22);
 
             const vertices =
               total > 1 && Math.abs(offsetPx) > 1
@@ -547,7 +569,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   ...(lnk.sourcePort
                     ? [
                         {
-                          position: 0.3,
+                          position: srcPos,
                           attrs: {
                             text: {
                               text: lnk.sourcePort,
@@ -576,7 +598,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   ...(lnk.targetPort
                     ? [
                         {
-                          position: 0.7,
+                          position: tgtPos,
                           attrs: {
                             text: {
                               text: lnk.targetPort,
@@ -618,7 +640,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   line: {
                     stroke: strokeColor,
                     strokeWidth: isSelected ? 3 : 2,
-                    strokeDasharray: cableCfg?.dashed ? '6 4' : undefined,
+                    // 堆叠线用实线配合虚线圈（参考拓扑图风格），其它按配置
+                    strokeDasharray: !isStackEdge && cableCfg?.dashed ? '6 4' : undefined,
                     targetMarker: null,
                   },
                 },
@@ -626,6 +649,39 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
               })
             );
           });
+
+          // 堆叠线虚线束线环（参考拓扑图：虚线椭圆将多条堆叠线套在一起）
+          if (isStackEdge) {
+            const stackColor = cableColorMap.get(edge.links[0].cableType)?.color || '#8b5cf6';
+            const midX = (srcPt.cx + tgtPt.cx) / 2;
+            const midY = (srcPt.cy + tgtPt.cy) / 2;
+            const ringW = 14;
+            const ringH = Math.max(26, total * 14 + 6);
+            const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+            cells.push(
+              graph.createNode({
+                id: `stack-ring-${edge.id}`,
+                shape: 'ellipse',
+                x: Math.round(midX - ringW / 2),
+                y: Math.round(midY - ringH / 2),
+                width: ringW,
+                height: ringH,
+                angle: angleDeg,
+                zIndex: 8,
+                data: { kind: 'edge', id: edge.id },
+                attrs: {
+                  body: {
+                    fill: 'transparent',
+                    stroke: isSelected ? '#1677ff' : stackColor,
+                    strokeWidth: 1.8,
+                    strokeDasharray: '4 3',
+                    cursor: 'pointer',
+                  },
+                },
+              })
+            );
+          }
         }
       }
 
@@ -811,12 +867,25 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         </div>
       )}
 
-      {/* 右下角线缆图例 */}
+      {/* 右下角线缆图例（支持直接编辑） */}
       {showLegendOnCanvas && currentProject && (
-        <div className="absolute right-4 bottom-4 z-10 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-xl shadow-lg px-3.5 py-2.5 text-xs">
-          <div className="font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-            线缆图例
+        <div className="absolute right-4 bottom-4 z-10 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-xl shadow-lg px-3.5 py-2.5 text-xs min-w-[130px]">
+          <div className="font-semibold text-slate-700 mb-1.5 flex items-center justify-between gap-3">
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+              线缆图例
+            </span>
+            <Button
+              size="small"
+              type="text"
+              className="h-5 px-1 text-slate-400 hover:text-blue-600"
+              icon={<EditOutlined />}
+              title="编辑线缆图例"
+              onClick={() => {
+                setDraftCables(structuredClone(currentProject.settings.cableTypes));
+                setLegendModalOpen(true);
+              }}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             {currentProject.settings.cableTypes.map((ct) => (
@@ -831,6 +900,88 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
           </div>
         </div>
       )}
+
+      {/* 编辑线缆图例弹窗 */}
+      <Modal
+        title="编辑线缆图例（线缆类型与配色）"
+        open={legendModalOpen}
+        width={520}
+        onCancel={() => setLegendModalOpen(false)}
+        onOk={() => {
+          if (!currentProject) return;
+          const cleaned = draftCables.filter((c) => c.name.trim());
+          updateSettings({
+            ...currentProject.settings,
+            cableTypes: cleaned,
+          });
+          setLegendModalOpen(false);
+          message.success('线缆图例已更新');
+        }}
+        okText="保存图例"
+      >
+        <div className="space-y-2.5 text-xs pt-2">
+          {draftCables.map((ct, idx) => (
+            <div
+              key={idx}
+              className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/50"
+            >
+              <Input
+                size="small"
+                className="flex-1"
+                placeholder="线缆类型名称（如 光纤）"
+                value={ct.name}
+                onChange={(e) => {
+                  const next = [...draftCables];
+                  next[idx] = { ...ct, name: e.target.value };
+                  setDraftCables(next);
+                }}
+              />
+              <input
+                type="color"
+                value={ct.color}
+                onChange={(e) => {
+                  const next = [...draftCables];
+                  next[idx] = { ...ct, color: e.target.value };
+                  setDraftCables(next);
+                }}
+                className="w-8 h-6 p-0 border border-slate-300 rounded cursor-pointer bg-white"
+              />
+              <span className="flex items-center gap-1 text-slate-600 shrink-0">
+                虚线
+                <Switch
+                  size="small"
+                  checked={!!ct.dashed}
+                  onChange={(v) => {
+                    const next = [...draftCables];
+                    next[idx] = { ...ct, dashed: v };
+                    setDraftCables(next);
+                  }}
+                />
+              </span>
+              <Popconfirm
+                title="确认删除该图例项？"
+                onConfirm={() => setDraftCables(draftCables.filter((_, i) => i !== idx))}
+              >
+                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+              </Popconfirm>
+            </div>
+          ))}
+          <Button
+            size="small"
+            type="dashed"
+            block
+            icon={<PlusOutlined />}
+            onClick={() =>
+              setDraftCables([
+                ...draftCables,
+                { name: '新线缆类型', color: '#10b981', dashed: false },
+              ])
+            }
+          >
+            新增线缆图例
+          </Button>
+        </div>
+      </Modal>
 
       {/* 右键上下文菜单 (EVE-NG Context Menu) */}
       {ctxMenu.visible && (
