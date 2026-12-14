@@ -629,7 +629,40 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         }
       }
 
-      graph.resetCells(cells);
+      // 增量同步节点与连线（保留已有节点实例，避免销毁 Transform 缩放手柄）
+      const targetIds = new Set(cells.map((c) => c.id));
+      for (const existing of graph.getCells()) {
+        if (!targetIds.has(existing.id)) {
+          graph.removeCell(existing);
+        }
+      }
+
+      for (const nextCell of cells) {
+        const existing = graph.getCellById(nextCell.id);
+        if (!existing) {
+          graph.addCell(nextCell);
+        } else if (existing.isNode() && nextCell.isNode()) {
+          const curPos = existing.position();
+          const nxtPos = nextCell.position();
+          if (curPos.x !== nxtPos.x || curPos.y !== nxtPos.y) {
+            existing.position(nxtPos.x, nxtPos.y);
+          }
+          const curSize = existing.size();
+          const nxtSize = nextCell.size();
+          if (curSize.width !== nxtSize.width || curSize.height !== nxtSize.height) {
+            existing.resize(nxtSize.width, nxtSize.height);
+          }
+          existing.setAttrs(nextCell.getAttrs());
+          existing.setData(nextCell.getData(), { overwrite: true });
+        } else if (existing.isEdge() && nextCell.isEdge()) {
+          existing.setSource(nextCell.getSource());
+          existing.setTarget(nextCell.getTarget());
+          existing.setVertices(nextCell.getVertices());
+          existing.setAttrs(nextCell.getAttrs());
+          existing.setLabels(nextCell.getLabels());
+          existing.setData(nextCell.getData(), { overwrite: true });
+        }
+      }
     } finally {
       isSyncingRef.current = false;
     }
