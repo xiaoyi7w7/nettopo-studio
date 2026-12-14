@@ -65,6 +65,7 @@ export interface Project {
   id: string;
   name: string;
   description?: string;
+  storage?: 'local' | 'online'; // local: 仅当前浏览器 IndexedDB；online: 云服务器共享可编辑
   updatedAt: number;
   zones: ZoneGroup[];
   devices: DeviceNode[];

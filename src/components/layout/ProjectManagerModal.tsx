@@ -10,6 +10,7 @@ export const ProjectManagerModal: React.FC = () => {
   const setSelection = useUIStore((s) => s.setSelection);
 
   const projects = useProjectStore((s) => s.projects);
+  const onlineProjects = useProjectStore((s) => s.onlineProjects);
   const currentProject = useProjectStore((s) => s.currentProject);
   const createProject = useProjectStore((s) => s.createProject);
   const switchProject = useProjectStore((s) => s.switchProject);
@@ -20,39 +21,47 @@ export const ProjectManagerModal: React.FC = () => {
   const handleCreate = async () => {
     const trimmed = newName.trim();
     if (!trimmed) return;
-    await createProject(trimmed);
+    await createProject(trimmed, undefined, 'online');
     setNewName('');
     setSelection({ kind: 'none' });
     setOpen(false);
   };
 
+  const mergedProjects = [
+    ...onlineProjects.map((p) => ({ ...p, storage: 'online' as const })),
+    ...projects.map((p) => ({ ...p, storage: 'local' as const })),
+  ];
+
   return (
     <Modal
-      title="项目管理（本地 IndexedDB 离线存储）"
+      title="切换项目（在线共享 / 本地存储）"
       open={open}
       onCancel={() => setOpen(false)}
       footer={null}
-      width={620}
+      width={660}
     >
       <div className="space-y-4">
         <div className="flex gap-2">
           <Input
-            placeholder="输入新项目名称，例如：XX分中心核心网改造"
+            placeholder="输入新在线项目名称，例如：XX分中心核心网改造"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onPressEnter={handleCreate}
           />
           <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
-            新建项目
+            新建在线项目
           </Button>
         </div>
 
         <List
           bordered
           size="small"
-          dataSource={projects}
+          className="max-h-96 overflow-y-auto"
+          dataSource={mergedProjects}
           renderItem={(item) => {
-            const isCurrent = item.id === currentProject?.id;
+            const isCurrent =
+              item.id === currentProject?.id &&
+              (item.storage ?? 'local') === (currentProject?.storage ?? 'local');
             const linkCount = item.edges.reduce((acc, e) => acc + e.links.length, 0);
             return (
               <List.Item
@@ -64,7 +73,7 @@ export const ProjectManagerModal: React.FC = () => {
                       type="link"
                       icon={<FolderOpenOutlined />}
                       onClick={() => {
-                        switchProject(item.id);
+                        switchProject(item.id, item.storage);
                         setSelection({ kind: 'none' });
                         setOpen(false);
                       }}
@@ -79,7 +88,7 @@ export const ProjectManagerModal: React.FC = () => {
                   <Popconfirm
                     key="del"
                     title="确认删除该项目？"
-                    onConfirm={() => deleteProject(item.id)}
+                    onConfirm={() => deleteProject(item.id, item.storage)}
                   >
                     <Button size="small" type="text" danger icon={<DeleteOutlined />} />
                   </Popconfirm>,
@@ -88,6 +97,9 @@ export const ProjectManagerModal: React.FC = () => {
                 <List.Item.Meta
                   title={
                     <Space>
+                      <Tag color={item.storage === 'online' ? 'cyan' : 'default'} className="m-0">
+                        {item.storage === 'online' ? '在线' : '本地'}
+                      </Tag>
                       <span className="font-medium text-sm">{item.name}</span>
                     </Space>
                   }

@@ -1,11 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { Button, Dropdown, Input, message, Space, Tooltip } from 'antd';
+import { Button, Dropdown, Input, message, Space, Tag, Tooltip } from 'antd';
 import {
+  CloudOutlined,
   DatabaseOutlined,
   FileExcelOutlined,
   FolderOpenOutlined,
   HomeOutlined,
+  LaptopOutlined,
   LockOutlined,
+  ReloadOutlined,
   SaveOutlined,
   SettingOutlined,
   UploadOutlined,
@@ -22,6 +25,8 @@ interface TopToolbarProps {
 
 export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock }) => {
   const currentProject = useProjectStore((s) => s.currentProject);
+  const onlineSyncState = useProjectStore((s) => s.onlineSyncState);
+  const refreshCurrentOnlineProject = useProjectStore((s) => s.refreshCurrentOnlineProject);
   const updateProjectMeta = useProjectStore((s) => s.updateProjectMeta);
   const importFullProject = useProjectStore((s) => s.importFullProject);
 
@@ -106,6 +111,40 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
           <span className="text-slate-300">·</span>
           <span className="font-medium text-blue-600">{totalLinks}</span> 条物理线
         </div>
+
+        {currentProject.storage === 'online' ? (
+          <Space size={4}>
+            <Tag color="cyan" icon={<CloudOutlined />} className="m-0 text-[11px]">
+              在线共享
+              {onlineSyncState === 'saving'
+                ? ' · 保存中'
+                : onlineSyncState === 'saved'
+                ? ' · 已同步'
+                : onlineSyncState === 'error'
+                ? ' · 同步失败'
+                : ''}
+            </Tag>
+            <Tooltip title="从云服务器拉取最新修改">
+              <Button
+                size="small"
+                type="text"
+                icon={<ReloadOutlined />}
+                onClick={async () => {
+                  try {
+                    await refreshCurrentOnlineProject();
+                    message.success('已同步云端最新版本');
+                  } catch (err) {
+                    message.error((err as Error).message);
+                  }
+                }}
+              />
+            </Tooltip>
+          </Space>
+        ) : (
+          <Tag icon={<LaptopOutlined />} className="m-0 text-[11px]">
+            本地项目
+          </Tag>
+        )}
       </div>
 
       <Space size={8}>

@@ -20,12 +20,18 @@ import {
 import {
   createDefaultGlobalModels,
   createDemoProject,
-  DEFAULT_SETTINGS,
   loadUserDefaultSettings,
   saveUserDefaultSettings,
 } from '../core/defaults';
 import { estimateCableLength } from '../core/lengthEstimator';
 import { incrementPortName } from '../core/portGenerator';
+import {
+  apiBatchUploadOnlineProjects,
+  apiDeleteOnlineProject,
+  apiFetchOnlineProject,
+  apiFetchOnlineProjects,
+  apiSaveOnlineProject,
+} from '../api/onlineApi';
 
 export function uid(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -33,11 +39,14 @@ export function uid(prefix = 'id'): string {
 
 interface ProjectStore {
   projects: Project[];
+  onlineProjects: Project[];
   currentProject: Project | null;
   deviceModels: GlobalDeviceModel[];
   loading: boolean;
+  onlineSyncState: 'idle' | 'saving' | 'saved' | 'error';
 
   initStore: () => Promise<void>;
+  fetchOnlineProjects: () => Promise<void>;
   exitProject: () => void;
   saveDeviceModel: (input: {
     brand?: string;
@@ -46,10 +55,16 @@ interface ProjectStore {
     ports: DevicePort[];
   }) => Promise<GlobalDeviceModel>;
   deleteDeviceModel: (modelId: string) => Promise<void>;
-  createProject: (name: string, description?: string) => Promise<void>;
-  switchProject: (projectId: string) => Promise<void>;
-  deleteProject: (projectId: string) => Promise<void>;
-  importFullProject: (project: Project) => Promise<void>;
+  createProject: (
+    name: string,
+    description?: string,
+    storage?: 'local' | 'online'
+  ) => Promise<void>;
+  switchProject: (projectId: string, storage?: 'local' | 'online') => Promise<void>;
+  deleteProject: (projectId: string, storage?: 'local' | 'online') => Promise<void>;
+  syncLocalProjectsToOnline: (projectIds?: string[]) => Promise<number>;
+  refreshCurrentOnlineProject: () => Promise<void>;
+  importFullProject: (project: Project, storage?: 'local' | 'online') => Promise<void>;
   updateProjectMeta: (name: string, description?: string) => void;
   updateSettings: (settings: ProjectSettings, saveAsGlobalDefault?: boolean) => void;
   setRackHeight: (room: string, rack: string, uCount: number) => void;
@@ -131,15 +146,33 @@ interface ProjectStore {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
-function scheduleSave(project: Project | null) {
-  if (!project) return;
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    db.projects.put(project).catch(console.error);
-  }, 250);
-}
 
 export const useProjectStore = create<ProjectStore>((set, get) => {
+  const scheduleSave = (project: Project | null) => {
+    if (!project) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    if (project.storage === 'online') {
+      set({ onlineSyncState: 'saving' });
+      saveTimer = setTimeout(() => {
+        apiSaveOnlineProject(project)
+          .then((saved) => {
+            set((state) => ({
+              onlineSyncState: 'saved',
+              onlineProjects: state.onlineProjects.map((p) => (p.id === saved.id ? saved : p)),
+            }));
+          })
+          .catch((err) => {
+            console.error(err);
+            set({ onlineSyncState: 'error' });
+          });
+      }, 350);
+    } else {
+      saveTimer = setTimeout(() => {
+        db.projects.put(project).catch(console.error);
+      }, 250);
+    }
+  };
+
   const commitProject = (updater: (p: Project) => Project) => {
     const cur = get().currentProject;
     if (!cur) return;
@@ -149,16 +182,25 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
     };
     set((state) => ({
       currentProject: next,
-      projects: state.projects.map((p) => (p.id === next.id ? next : p)),
+      projects:
+        next.storage === 'online'
+          ? state.projects
+          : state.projects.map((p) => (p.id === next.id ? next : p)),
+      onlineProjects:
+        next.storage === 'online'
+          ? state.onlineProjects.map((p) => (p.id === next.id ? next : p))
+          : state.onlineProjects,
     }));
     scheduleSave(next);
   };
 
   return {
     projects: [],
+    onlineProjects: [],
     currentProject: null,
     deviceModels: [],
     loading: true,
+    onlineSyncState: 'idle',
 
     initStore: async () => {
       const [all, models] = await Promise.all([
@@ -172,17 +214,41 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
         await db.deviceModels.bulkPut(activeModels);
       }
 
+      let onlineList: Project[] = [];
+      try {
+        onlineList = await apiFetchOnlineProjects();
+      } catch {
+        onlineList = [];
+      }
+
       if (all.length === 0) {
         const demo = createDemoProject();
         await db.projects.put(demo);
-        set({ projects: [demo], currentProject: null, deviceModels: activeModels, loading: false });
+        set({
+          projects: [demo],
+          onlineProjects: onlineList,
+          currentProject: null,
+          deviceModels: activeModels,
+          loading: false,
+        });
       } else {
-        set({ projects: all, currentProject: null, deviceModels: activeModels, loading: false });
+        set({
+          projects: all,
+          onlineProjects: onlineList,
+          currentProject: null,
+          deviceModels: activeModels,
+          loading: false,
+        });
       }
     },
 
+    fetchOnlineProjects: async () => {
+      const list = await apiFetchOnlineProjects();
+      set({ onlineProjects: list });
+    },
+
     exitProject: () => {
-      set({ currentProject: null });
+      set({ currentProject: null, onlineSyncState: 'idle' });
     },
 
     saveDeviceModel: async ({ brand, model, category, ports }) => {
@@ -215,62 +281,131 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
       }));
     },
 
-    createProject: async (name, description) => {
+    createProject: async (name, description, storage = 'local') => {
       const proj: Project = {
         id: uid('proj'),
         name,
         description,
+        storage,
         updatedAt: Date.now(),
         zones: [],
         devices: [],
         edges: [],
         settings: loadUserDefaultSettings(),
       };
-      await db.projects.put(proj);
+      if (storage === 'online') {
+        const saved = await apiSaveOnlineProject(proj);
+        set((state) => ({
+          onlineProjects: [saved, ...state.onlineProjects],
+          currentProject: saved,
+          onlineSyncState: 'saved',
+        }));
+      } else {
+        await db.projects.put(proj);
+        set((state) => ({
+          projects: [proj, ...state.projects],
+          currentProject: proj,
+        }));
+      }
+    },
+
+    switchProject: async (projectId, storage) => {
+      if (storage === 'online') {
+        const latest = await apiFetchOnlineProject(projectId);
+        set((state) => ({
+          currentProject: latest,
+          onlineSyncState: 'saved',
+          onlineProjects: state.onlineProjects.map((p) => (p.id === latest.id ? latest : p)),
+        }));
+        return;
+      }
+      const foundLocal = get().projects.find((p) => p.id === projectId);
+      if (foundLocal) {
+        set({ currentProject: { ...foundLocal, storage: 'local' } });
+        return;
+      }
+      const foundOnline = get().onlineProjects.find((p) => p.id === projectId);
+      if (foundOnline) {
+        const latest = await apiFetchOnlineProject(projectId);
+        set({ currentProject: latest, onlineSyncState: 'saved' });
+      }
+    },
+
+    deleteProject: async (projectId, storage) => {
+      const targetIsOnline =
+        storage === 'online' ||
+        (storage === undefined && get().onlineProjects.some((p) => p.id === projectId));
+
+      if (targetIsOnline) {
+        await apiDeleteOnlineProject(projectId);
+        const cur = get().currentProject;
+        set((state) => ({
+          onlineProjects: state.onlineProjects.filter((p) => p.id !== projectId),
+          currentProject: cur?.id === projectId ? null : cur,
+        }));
+        return;
+      }
+
+      await db.projects.delete(projectId);
+      const remaining = get().projects.filter((p) => p.id !== projectId);
+      const cur = get().currentProject;
+      set({
+        projects: remaining,
+        currentProject: cur?.id === projectId ? null : cur,
+      });
+    },
+
+    syncLocalProjectsToOnline: async (projectIds) => {
+      const allLocal = get().projects;
+      const toUpload = projectIds
+        ? allLocal.filter((p) => projectIds.includes(p.id))
+        : allLocal;
+      if (toUpload.length === 0) return 0;
+
+      const uploaded = await apiBatchUploadOnlineProjects(
+        toUpload.map((p) => ({ ...p, storage: 'online' }))
+      );
+      const latestOnline = await apiFetchOnlineProjects();
+      set({ onlineProjects: latestOnline });
+      return uploaded.length;
+    },
+
+    refreshCurrentOnlineProject: async () => {
+      const cur = get().currentProject;
+      if (!cur || cur.storage !== 'online') return;
+      const latest = await apiFetchOnlineProject(cur.id);
       set((state) => ({
-        projects: [proj, ...state.projects],
-        currentProject: proj,
+        currentProject: latest,
+        onlineSyncState: 'saved',
+        onlineProjects: state.onlineProjects.map((p) => (p.id === latest.id ? latest : p)),
       }));
     },
 
-    switchProject: async (projectId) => {
-      const found = get().projects.find((p) => p.id === projectId);
-      if (found) {
-        set({ currentProject: found });
-      }
-    },
-
-    deleteProject: async (projectId) => {
-      await db.projects.delete(projectId);
-      const remaining = get().projects.filter((p) => p.id !== projectId);
-      if (remaining.length === 0) {
-        const demo = createDemoProject();
-        await db.projects.put(demo);
-        set({ projects: [demo], currentProject: demo });
-      } else {
-        const cur = get().currentProject;
-        set({
-          projects: remaining,
-          currentProject: cur?.id === projectId ? remaining[0] : cur,
-        });
-      }
-    },
-
-    importFullProject: async (project) => {
+    importFullProject: async (project, storage = 'local') => {
       const imported: Project = {
         ...project,
         id: uid('proj'),
+        storage,
         updatedAt: Date.now(),
         settings: {
-          ...structuredClone(DEFAULT_SETTINGS),
+          ...loadUserDefaultSettings(),
           ...project.settings,
         },
       };
-      await db.projects.put(imported);
-      set((state) => ({
-        projects: [imported, ...state.projects],
-        currentProject: imported,
-      }));
+      if (storage === 'online') {
+        const saved = await apiSaveOnlineProject(imported);
+        set((state) => ({
+          onlineProjects: [saved, ...state.onlineProjects],
+          currentProject: saved,
+          onlineSyncState: 'saved',
+        }));
+      } else {
+        await db.projects.put(imported);
+        set((state) => ({
+          projects: [imported, ...state.projects],
+          currentProject: imported,
+        }));
+      }
     },
 
     updateProjectMeta: (name, description) => {
