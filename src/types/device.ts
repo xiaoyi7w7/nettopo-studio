@@ -5,8 +5,17 @@ export type DeviceCategory =
   | 'lb'
   | 'router'
   | 'server'
-  | 'security'
+  | 'ztna'
   | 'isp_cloud'
+  | 'ips'
+  | 'slb'
+  | 'antiddos'
+  | 'ssl_offload'
+  | 'waf'
+  | 'ap'
+  | 'ac'
+  | 'acg'
+  | 'security'
   | 'generic';
 
 export interface DeviceLocation {

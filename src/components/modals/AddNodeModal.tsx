@@ -29,9 +29,16 @@ const CATEGORY_LIST: DeviceCategory[] = [
   'lb',
   'router',
   'server',
-  'security',
+  'ztna',
   'isp_cloud',
-  'generic',
+  'ips',
+  'slb',
+  'antiddos',
+  'ssl_offload',
+  'waf',
+  'ap',
+  'ac',
+  'acg',
 ];
 
 export const AddNodeModal: React.FC = () => {
@@ -211,7 +218,7 @@ export const AddNodeModal: React.FC = () => {
         {/* 图标选择条（EVE-NG 模板风格） */}
         <div>
           <div className="text-slate-500 mb-1.5">设备类型 / 图标</div>
-          <div className="grid grid-cols-9 gap-1.5">
+          <div className="grid grid-cols-8 gap-1.5">
             {CATEGORY_LIST.map((cat) => {
               const meta = DEVICE_CATEGORY_META[cat];
               const active = category === cat;
