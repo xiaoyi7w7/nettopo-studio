@@ -547,7 +547,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   ...(lnk.sourcePort
                     ? [
                         {
-                          position: 0.18,
+                          position: 0.3,
                           attrs: {
                             text: {
                               text: lnk.sourcePort,
@@ -576,7 +576,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   ...(lnk.targetPort
                     ? [
                         {
-                          position: 0.82,
+                          position: 0.7,
                           attrs: {
                             text: {
                               text: lnk.targetPort,
