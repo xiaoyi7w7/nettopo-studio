@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   AutoComplete,
   Button,
-  Checkbox,
   Input,
   InputNumber,
   Modal,
@@ -33,7 +32,6 @@ export const ConnectEdgeModal: React.FC = () => {
   const [srcId, setSrcId] = useState('');
   const [tgtId, setTgtId] = useState('');
   const [edgeLabel, setEdgeLabel] = useState('');
-  const [isAggregated, setIsAggregated] = useState(false);
   const [draftLinks, setDraftLinks] = useState<PhysicalLink[]>([]);
 
   useEffect(() => {
@@ -45,7 +43,6 @@ export const ConnectEdgeModal: React.FC = () => {
       const existing = currentProject.edges.find((e) => e.id === modalState.edgeId);
       if (existing) {
         setEdgeLabel(existing.label ?? '');
-        setIsAggregated(!!existing.isAggregated);
         setDraftLinks(structuredClone(existing.links));
         return;
       }
@@ -66,7 +63,6 @@ export const ConnectEdgeModal: React.FC = () => {
     const estLen = estimateCableLength(sDev, tDev, currentProject.settings.lengthRules);
 
     setEdgeLabel('');
-    setIsAggregated(false);
     setDraftLinks([
       {
         id: uid('lnk'),
@@ -135,6 +131,7 @@ export const ConnectEdgeModal: React.FC = () => {
         portType: last?.portType || '10G多模',
         cableType: last?.cableType || '光纤',
         length: last?.length ?? estLen,
+        aggGroup: last?.aggGroup,
       },
     ]);
   };
@@ -153,15 +150,14 @@ export const ConnectEdgeModal: React.FC = () => {
 
   const handleSave = () => {
     if (modalState.mode === 'edit' && modalState.edgeId) {
-      replaceEdgeLinks(modalState.edgeId, draftLinks, edgeLabel, isAggregated);
+      replaceEdgeLinks(modalState.edgeId, draftLinks, edgeLabel);
       setSelection({ kind: 'edge', id: modalState.edgeId });
     } else if (draftLinks.length > 0) {
       const created = createEdgeWithLinks(
         srcId,
         tgtId,
         draftLinks,
-        edgeLabel || undefined,
-        isAggregated
+        edgeLabel || undefined
       );
       setSelection({ kind: 'edge', id: created.id });
     }
@@ -216,14 +212,14 @@ export const ConnectEdgeModal: React.FC = () => {
           {draftLinks.map((lnk, idx) => (
             <div
               key={lnk.id}
-              className="grid grid-cols-12 gap-2 items-center p-2 rounded-lg border border-slate-200 bg-white"
+              className="grid grid-cols-12 gap-1.5 items-center p-2 rounded-lg border border-slate-200 bg-white"
             >
-              <div className="col-span-3">
-                <div className="text-[10px] text-slate-400 mb-0.5">本端接口 #{idx + 1}</div>
+              <div className="col-span-2">
+                <div className="text-[10px] text-slate-400 mb-0.5">本端 #{idx + 1}</div>
                 <AutoComplete
                   size="small"
                   className="w-full"
-                  placeholder="选择或输入端口"
+                  placeholder="端口"
                   value={lnk.sourcePort}
                   options={buildPortOptions(srcId, lnk.id)}
                   onChange={(v) =>
@@ -236,12 +232,12 @@ export const ConnectEdgeModal: React.FC = () => {
                 />
               </div>
 
-              <div className="col-span-3">
-                <div className="text-[10px] text-slate-400 mb-0.5">对端接口</div>
+              <div className="col-span-2">
+                <div className="text-[10px] text-slate-400 mb-0.5">对端端口</div>
                 <AutoComplete
                   size="small"
                   className="w-full"
-                  placeholder="选择或输入端口"
+                  placeholder="端口"
                   value={lnk.targetPort}
                   options={buildPortOptions(tgtId, lnk.id)}
                   onChange={(v) =>
@@ -294,8 +290,24 @@ export const ConnectEdgeModal: React.FC = () => {
                 />
               </div>
 
+              <div className="col-span-2">
+                <div className="text-[10px] text-slate-400 mb-0.5">聚合组(选填)</div>
+                <Input
+                  size="small"
+                  placeholder="如 Trunk1"
+                  value={lnk.aggGroup ?? ''}
+                  onChange={(e) =>
+                    setDraftLinks(
+                      draftLinks.map((item) =>
+                        item.id === lnk.id ? { ...item, aggGroup: e.target.value } : item
+                      )
+                    )
+                  }
+                />
+              </div>
+
               <div className="col-span-1">
-                <div className="text-[10px] text-slate-400 mb-0.5">长度(m)</div>
+                <div className="text-[10px] text-slate-400 mb-0.5">米</div>
                 <InputNumber
                   size="small"
                   className="w-full"
@@ -330,18 +342,11 @@ export const ConnectEdgeModal: React.FC = () => {
             <Button size="small" type="dashed" icon={<PlusOutlined />} onClick={handleAddPair}>
               + 再连一对接口（自动递增）
             </Button>
-            <Checkbox
-              checked={isAggregated}
-              onChange={(e) => setIsAggregated(e.target.checked)}
-              className="text-xs text-slate-600"
-            >
-              设为聚合组（开启“聚合显示”时折叠）
-            </Checkbox>
           </Space>
           <Input
             size="small"
             className="w-52"
-            placeholder="可选：组标签（如 Eth-Trunk1）"
+            placeholder="可选：备注标签"
             value={edgeLabel}
             onChange={(e) => setEdgeLabel(e.target.value)}
           />

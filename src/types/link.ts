@@ -6,6 +6,7 @@ export interface PhysicalLink {
   cableType: string;
   length: number | string;
   lengthLocked?: boolean;
+  aggGroup?: string; // 可选：聚合组名称（如 Eth-Trunk1），留空表示独立物理线
   cableNo?: string;
   remark?: string;
 }

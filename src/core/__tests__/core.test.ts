@@ -5,6 +5,8 @@ import { estimateCableLength } from '../lengthEstimator';
 import { generatePortsFromTemplate, incrementPortName } from '../portGenerator';
 import { buildRackGroups, parseUPos } from '../rackParser';
 import { sha256Hex } from '../../utils/sha256';
+import { groupPairEdgesLinks } from '../linkGrouping';
+import { TopologyEdge } from '../../types';
 
 describe('NetTopo Core Engines', () => {
   it('validates demo project without port conflict errors', () => {
@@ -72,5 +74,30 @@ describe('NetTopo Core Engines', () => {
     expect(sha256Hex('abc')).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
     );
+  });
+
+  it('separates multiple stack legend groups and keeps non-aggregated links independent', () => {
+    const edge: TopologyEdge = {
+      id: 'e1',
+      sourceDeviceId: 'A',
+      targetDeviceId: 'B',
+      links: [
+        { id: '1', sourcePort: 'G0/0/1', targetPort: 'G0/0/1', portType: '1G电', cableType: '堆叠1', length: 3 },
+        { id: '2', sourcePort: 'G0/0/2', targetPort: 'G0/0/2', portType: '1G电', cableType: '堆叠1', length: 3 },
+        { id: '3', sourcePort: 'G0/0/3', targetPort: 'G0/0/3', portType: '10G多模', cableType: '光纤', length: 3 },
+        { id: '4', sourcePort: 'G0/0/4', targetPort: 'G0/0/4', portType: '10G多模', cableType: '光纤', length: 3 },
+        { id: '5', sourcePort: 'G0/0/5', targetPort: 'G0/0/5', portType: '1G电', cableType: '堆叠2', length: 3 },
+        { id: '6', sourcePort: 'G0/0/6', targetPort: 'G0/0/6', portType: '1G电', cableType: '堆叠2', length: 3 },
+      ],
+    };
+
+    const groups = groupPairEdgesLinks([edge]);
+    expect(groups).toHaveLength(4);
+    expect(groups[0]).toMatchObject({ groupKind: 'stack', groupDisplayName: '堆叠1' });
+    expect(groups[0].items).toHaveLength(2);
+    expect(groups[1]).toMatchObject({ groupKind: 'single' });
+    expect(groups[2]).toMatchObject({ groupKind: 'single' });
+    expect(groups[3]).toMatchObject({ groupKind: 'stack', groupDisplayName: '堆叠2' });
+    expect(groups[3].items).toHaveLength(2);
   });
 });

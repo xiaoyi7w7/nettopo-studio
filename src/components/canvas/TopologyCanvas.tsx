@@ -17,6 +17,7 @@ import { getDeviceSvgDataUri } from '../icons/deviceSvgs';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
 import { exportDrawioFile, parseDrawioXml } from '../../io/drawioCodec';
+import { groupPairEdgesLinks } from '../../core/linkGrouping';
 
 export interface CanvasHandle {
   exportPng: () => void;
@@ -558,26 +559,31 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         const pairNx = -pairDy / pairDist;
         const pairNy = pairDx / pairDist;
 
-        const isBundledEdge = (e: (typeof pairEdges)[number]) =>
-          edgeDisplayMode === 'bundled' && !!e.isAggregated && e.links.length > 1;
+        const groups = groupPairEdgesLinks(pairEdges);
+        const shouldBundleGroup = (g: (typeof groups)[number]) =>
+          edgeDisplayMode === 'bundled' &&
+          (g.groupKind === 'agg' || g.groupKind === 'stack') &&
+          g.items.length >= 2;
 
-        const totalPairSlots = pairEdges.reduce(
-          (sum, e) => sum + (isBundledEdge(e) ? 1 : e.links.length),
+        const totalPairSlots = groups.reduce(
+          (sum, g) => sum + (shouldBundleGroup(g) ? 1 : g.items.length),
           0
         );
-        const spacing = pairEdges.length === 1 && pairEdges[0].links.every((l) => l.cableType.includes('堆叠')) ? 16 : 22;
+        const allStackOnly = groups.every((g) => g.groupKind === 'stack');
+        const spacing = allStackOnly && groups.length === 1 ? 16 : 22;
         let slotCursor = 0;
 
-        for (const edge of pairEdges) {
+        for (const grp of groups) {
+          const firstItem = grp.items[0];
+          const edge = firstItem.edge;
           const srcPt = devPosMap.get(edge.sourceDeviceId)!;
           const tgtPt = devPosMap.get(edge.targetDeviceId)!;
           const srcCellId = `dev-${edge.sourceDeviceId}`;
           const tgtCellId = `dev-${edge.targetDeviceId}`;
-          const isSelected = selection.kind === 'edge' && selection.id === edge.id;
-          const dx = tgtPt.cx - srcPt.cx;
-          const dy = tgtPt.cy - srcPt.cy;
+          const isGroupSelected =
+            selection.kind === 'edge' && grp.items.some((it) => it.edge.id === selection.id);
 
-          if (isBundledEdge(edge)) {
+          if (shouldBundleGroup(grp)) {
             const slotIdx = slotCursor++;
             const offsetPx = (slotIdx - (totalPairSlots - 1) / 2) * spacing;
             const vertices =
@@ -590,16 +596,14 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   ]
                 : undefined;
 
-            const firstLink = edge.links[0];
-            const cableCfg = firstLink ? cableColorMap.get(firstLink.cableType) : undefined;
-            const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#334155';
-            const badgeText = edge.label
-              ? `${edge.label} (×${edge.links.length})`
-              : `×${edge.links.length} ${firstLink?.cableType || ''}`;
+            const firstLink = firstItem.link;
+            const cableCfg = cableColorMap.get(firstLink.cableType);
+            const strokeColor = isGroupSelected ? '#1677ff' : cableCfg?.color || '#334155';
+            const badgeText = `${grp.groupDisplayName} (×${grp.items.length})`;
 
             cells.push(
               graph.createEdge({
-                id: `edge-${edge.id}`,
+                id: `bundle-${idA}-${idB}-${grp.groupKey}`,
                 source: { cell: srcCellId },
                 target: { cell: tgtCellId },
                 vertices,
@@ -609,7 +613,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                 attrs: {
                   line: {
                     stroke: strokeColor,
-                    strokeWidth: isSelected ? 4 : 3,
+                    strokeWidth: isGroupSelected ? 4 : 3,
                     strokeDasharray: cableCfg?.dashed ? '6 4' : 'none',
                     targetMarker: null,
                   },
@@ -644,21 +648,24 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
               })
             );
           } else {
-            // 方向自适应端口标签位置：朝上的线离设备近，朝下的线离设备远（避开设备名）
-            const isHorizontal = Math.abs(dy) < Math.abs(dx) * 0.45;
-            const srcPos = isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34;
-            const tgtPos = isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66;
+            const groupSlotOffsets: number[] = [];
 
-            const stackSlotOffsets: number[] = [];
-            let firstStackCableType = '';
+            for (const { edge: itemEdge, link: lnk } of grp.items) {
+              const itemSrcPt = devPosMap.get(itemEdge.sourceDeviceId)!;
+              const itemTgtPt = devPosMap.get(itemEdge.targetDeviceId)!;
+              const itemSrcCellId = `dev-${itemEdge.sourceDeviceId}`;
+              const itemTgtCellId = `dev-${itemEdge.targetDeviceId}`;
+              const isSelected = selection.kind === 'edge' && selection.id === itemEdge.id;
+              const dx = itemTgtPt.cx - itemSrcPt.cx;
+              const dy = itemTgtPt.cy - itemSrcPt.cy;
 
-            edge.links.forEach((lnk) => {
+              const isHorizontal = Math.abs(dy) < Math.abs(dx) * 0.45;
+              const srcPos = isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34;
+              const tgtPos = isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66;
+
               const slotIdx = slotCursor++;
               const offsetPx = (slotIdx - (totalPairSlots - 1) / 2) * spacing;
-              if (lnk.cableType.includes('堆叠')) {
-                stackSlotOffsets.push(offsetPx);
-                if (!firstStackCableType) firstStackCableType = lnk.cableType;
-              }
+              groupSlotOffsets.push(offsetPx);
 
               const cableCfg = cableColorMap.get(lnk.cableType);
               const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#475569';
@@ -667,8 +674,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                 totalPairSlots > 1 && Math.abs(offsetPx) > 1
                   ? [
                       {
-                        x: Math.round((srcPt.cx + tgtPt.cx) / 2 + pairNx * offsetPx),
-                        y: Math.round((srcPt.cy + tgtPt.cy) / 2 + pairNy * offsetPx),
+                        x: Math.round((itemSrcPt.cx + itemTgtPt.cx) / 2 + pairNx * offsetPx),
+                        y: Math.round((itemSrcPt.cy + itemTgtPt.cy) / 2 + pairNy * offsetPx),
                       },
                     ]
                   : undefined;
@@ -740,13 +747,13 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
 
               cells.push(
                 graph.createEdge({
-                  id: `edge-${edge.id}-lnk-${lnk.id}`,
-                  source: { cell: srcCellId },
-                  target: { cell: tgtCellId },
+                  id: `edge-${itemEdge.id}-lnk-${lnk.id}`,
+                  source: { cell: itemSrcCellId },
+                  target: { cell: itemTgtCellId },
                   vertices,
                   connector: { name: 'smooth' },
                   zIndex: 5,
-                  data: { kind: 'edge', id: edge.id, linkId: lnk.id },
+                  data: { kind: 'edge', id: itemEdge.id, linkId: lnk.id },
                   attrs: {
                     line: {
                       stroke: strokeColor,
@@ -758,15 +765,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   labels,
                 })
               );
-            });
+            }
 
-            // 该独立连线组自身的堆叠虚线束线环（多个堆叠组各自独立成环）
-            if (stackSlotOffsets.length >= 2) {
-              const stackColor = cableColorMap.get(firstStackCableType)?.color || '#8b5cf6';
+            // 独立的堆叠图例组虚线束线环（如 堆叠1、堆叠2 各自独立画一个虚线圈）
+            if (grp.groupKind === 'stack' && grp.items.length >= 2) {
+              const stackColor =
+                cableColorMap.get(firstItem.link.cableType)?.color || '#8b5cf6';
               const avgOffsetPx =
-                stackSlotOffsets.reduce((a, b) => a + b, 0) / stackSlotOffsets.length;
-              const minOff = Math.min(...stackSlotOffsets);
-              const maxOff = Math.max(...stackSlotOffsets);
+                groupSlotOffsets.reduce((a, b) => a + b, 0) / groupSlotOffsets.length;
+              const minOff = Math.min(...groupSlotOffsets);
+              const maxOff = Math.max(...groupSlotOffsets);
 
               const midX = (srcPt.cx + tgtPt.cx) / 2 + pairNx * avgOffsetPx;
               const midY = (srcPt.cy + tgtPt.cy) / 2 + pairNy * avgOffsetPx;
@@ -776,7 +784,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
 
               cells.push(
                 graph.createNode({
-                  id: `stack-ring-${edge.id}`,
+                  id: `stack-ring-${idA}-${idB}-${grp.groupKey}`,
                   shape: 'ellipse',
                   x: Math.round(midX - ringW / 2),
                   y: Math.round(midY - ringH / 2),
@@ -788,7 +796,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   attrs: {
                     body: {
                       fill: 'transparent',
-                      stroke: isSelected ? '#1677ff' : stackColor,
+                      stroke: isGroupSelected ? '#1677ff' : stackColor,
                       strokeWidth: 2,
                       strokeDasharray: '4 3',
                       cursor: 'pointer',
