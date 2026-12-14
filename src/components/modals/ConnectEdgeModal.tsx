@@ -214,12 +214,12 @@ export const ConnectEdgeModal: React.FC = () => {
               key={lnk.id}
               className="grid grid-cols-12 gap-1.5 items-center p-2 rounded-lg border border-slate-200 bg-white"
             >
-              <div className="col-span-2">
-                <div className="text-[10px] text-slate-400 mb-0.5">本端 #{idx + 1}</div>
+              <div className="col-span-3">
+                <div className="text-[10px] text-slate-400 mb-0.5">本端接口 #{idx + 1}</div>
                 <AutoComplete
                   size="small"
                   className="w-full"
-                  placeholder="端口"
+                  placeholder="选择或输入端口"
                   value={lnk.sourcePort}
                   options={buildPortOptions(srcId, lnk.id)}
                   onChange={(v) =>
@@ -232,12 +232,12 @@ export const ConnectEdgeModal: React.FC = () => {
                 />
               </div>
 
-              <div className="col-span-2">
-                <div className="text-[10px] text-slate-400 mb-0.5">对端端口</div>
+              <div className="col-span-3">
+                <div className="text-[10px] text-slate-400 mb-0.5">对端接口</div>
                 <AutoComplete
                   size="small"
                   className="w-full"
-                  placeholder="端口"
+                  placeholder="选择或输入端口"
                   value={lnk.targetPort}
                   options={buildPortOptions(tgtId, lnk.id)}
                   onChange={(v) =>
@@ -290,24 +290,8 @@ export const ConnectEdgeModal: React.FC = () => {
                 />
               </div>
 
-              <div className="col-span-2">
-                <div className="text-[10px] text-slate-400 mb-0.5">聚合组(选填)</div>
-                <Input
-                  size="small"
-                  placeholder="如 Trunk1"
-                  value={lnk.aggGroup ?? ''}
-                  onChange={(e) =>
-                    setDraftLinks(
-                      draftLinks.map((item) =>
-                        item.id === lnk.id ? { ...item, aggGroup: e.target.value } : item
-                      )
-                    )
-                  }
-                />
-              </div>
-
               <div className="col-span-1">
-                <div className="text-[10px] text-slate-400 mb-0.5">米</div>
+                <div className="text-[10px] text-slate-400 mb-0.5">长度(m)</div>
                 <InputNumber
                   size="small"
                   className="w-full"
