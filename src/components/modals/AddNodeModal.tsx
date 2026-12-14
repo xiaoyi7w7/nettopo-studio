@@ -23,11 +23,11 @@ import { getDeviceSvgDataUri } from '../icons/deviceSvgs';
 import { getDevicePorts, incrementPortName } from '../../core/portGenerator';
 
 const CATEGORY_LIST: DeviceCategory[] = [
+  'router',
   'core_switch',
   'switch',
   'firewall',
   'lb',
-  'router',
   'server',
   'ztna',
   'isp_cloud',
