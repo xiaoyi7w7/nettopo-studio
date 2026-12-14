@@ -42,9 +42,8 @@ export function ensureX6NodesRegistered() {
         fontWeight: 600,
         fill: '#0f172a',
         textWrap: {
-          width: 136,
-          height: 32,
-          ellipsis: true,
+          width: 168,
+          ellipsis: false,
         },
       },
     },
