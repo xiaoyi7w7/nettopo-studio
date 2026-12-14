@@ -570,7 +570,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
           0
         );
         const allStackOnly = groups.every((g) => g.groupKind === 'stack');
-        const spacing = allStackOnly && groups.length === 1 ? 16 : 22;
+        const spacing = allStackOnly && groups.length === 1 ? 18 : 26;
         let slotCursor = 0;
 
         for (const grp of groups) {
@@ -660,10 +660,12 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
               const dy = itemTgtPt.cy - itemSrcPt.cy;
 
               const isHorizontal = Math.abs(dy) < Math.abs(dx) * 0.45;
-              const srcPos = isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34;
-              const tgtPos = isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66;
-
               const slotIdx = slotCursor++;
+              const stagger = !isHorizontal && totalPairSlots > 1 ? (slotIdx % 2 === 0 ? -0.05 : 0.08) : 0;
+              const clampPos = (p: number) => Math.max(0.12, Math.min(0.88, p));
+              const srcPos = clampPos((isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34) + stagger);
+              const tgtPos = clampPos((isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66) - stagger);
+
               const offsetPx = (slotIdx - (totalPairSlots - 1) / 2) * spacing;
               groupSlotOffsets.push(offsetPx);
 
