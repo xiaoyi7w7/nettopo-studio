@@ -217,14 +217,28 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         setSelection({ kind: 'device', id: data.id });
       } else if (data.kind === 'zone') {
         setSelection({ kind: 'zone', id: data.id });
+      } else if (data.kind === 'edge') {
+        setSelection({ kind: 'edge', id: data.id });
       }
     });
 
-    // 双击设备 -> 打开 EVE-NG 编辑节点弹窗；双击区域框 -> 打开编辑区域样式弹窗
+    // 双击设备 -> 打开 EVE-NG 编辑节点弹窗；双击区域框 -> 打开编辑区域样式弹窗；双击堆叠环 -> 编辑连线
     graph.on('node:dblclick', ({ node }) => {
-      const data = node.getData() as { kind: 'device' | 'zone'; id: string } | undefined;
+      const data = node.getData() as { kind: 'device' | 'zone' | 'edge'; id: string } | undefined;
       if (data?.kind === 'device') {
         openAddNodeModal({ mode: 'edit', editDeviceId: data.id });
+      } else if (data?.kind === 'edge') {
+        const edgeObj = useProjectStore
+          .getState()
+          .currentProject?.edges.find((e) => e.id === data.id);
+        if (edgeObj) {
+          openConnectModal({
+            mode: 'edit',
+            sourceDeviceId: edgeObj.sourceDeviceId,
+            targetDeviceId: edgeObj.targetDeviceId,
+            edgeId: edgeObj.id,
+          });
+        }
       } else if (data?.kind === 'zone') {
         const z = useProjectStore.getState().currentProject?.zones.find((item) => item.id === data.id);
         if (z) {
@@ -599,14 +613,17 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
           const srcPos = isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34;
           const tgtPos = isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66;
 
-          const isStackEdge =
-            total >= 2 && edge.links.every((l) => l.cableType.includes('堆叠'));
+          const stackIndices: number[] = [];
+          edge.links.forEach((l, i) => {
+            if (l.cableType.includes('堆叠')) stackIndices.push(i);
+          });
+          const hasStackBundle = stackIndices.length >= 2;
 
           edge.links.forEach((lnk, idx) => {
             const cableCfg = cableColorMap.get(lnk.cableType);
             const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#475569';
             const offsetIndex = idx - (total - 1) / 2;
-            const offsetPx = offsetIndex * (isStackEdge ? 14 : 22);
+            const offsetPx = offsetIndex * (hasStackBundle && total === stackIndices.length ? 16 : 22);
 
             const vertices =
               total > 1 && Math.abs(offsetPx) > 1
@@ -706,12 +723,19 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
           });
 
           // 堆叠线虚线束线环（参考拓扑图：虚线椭圆将多条堆叠线套在一起）
-          if (isStackEdge) {
-            const stackColor = cableColorMap.get(edge.links[0].cableType)?.color || '#8b5cf6';
-            const midX = (srcPt.cx + tgtPt.cx) / 2;
-            const midY = (srcPt.cy + tgtPt.cy) / 2;
-            const ringW = 14;
-            const ringH = Math.max(26, total * 14 + 6);
+          if (hasStackBundle) {
+            const firstStackLink = edge.links[stackIndices[0]];
+            const stackColor = cableColorMap.get(firstStackLink.cableType)?.color || '#8b5cf6';
+            const spacing = total === stackIndices.length ? 16 : 22;
+            const avgOffsetIdx =
+              stackIndices.reduce((acc, idx) => acc + (idx - (total - 1) / 2), 0) /
+              stackIndices.length;
+            const avgOffsetPx = avgOffsetIdx * spacing;
+
+            const midX = (srcPt.cx + tgtPt.cx) / 2 + nx * avgOffsetPx;
+            const midY = (srcPt.cy + tgtPt.cy) / 2 + ny * avgOffsetPx;
+            const ringW = 18;
+            const ringH = Math.max(34, stackIndices.length * spacing + 14);
             const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
 
             cells.push(
@@ -729,7 +753,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   body: {
                     fill: 'transparent',
                     stroke: isSelected ? '#1677ff' : stackColor,
-                    strokeWidth: 1.8,
+                    strokeWidth: 2,
                     strokeDasharray: '4 3',
                     cursor: 'pointer',
                   },
@@ -762,6 +786,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
           const nxtSize = nextCell.size();
           if (curSize.width !== nxtSize.width || curSize.height !== nxtSize.height) {
             existing.resize(nxtSize.width, nxtSize.height);
+          }
+          if (existing.getAngle() !== nextCell.getAngle()) {
+            existing.rotate(nextCell.getAngle(), { absolute: true });
           }
           existing.setAttrs(nextCell.getAttrs());
           existing.setData(nextCell.getData(), { overwrite: true });
