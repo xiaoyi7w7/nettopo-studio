@@ -5,6 +5,7 @@ import { useProjectStore } from './store/useProjectStore';
 import { useUIStore } from './store/useUIStore';
 import { TopToolbar } from './components/layout/TopToolbar';
 import { LoginGate, isAuthenticatedSession, clearAuthSession } from './components/auth/LoginGate';
+import { ProjectLobby } from './components/auth/ProjectLobby';
 import { WorkflowBar } from './components/layout/WorkflowBar';
 import { FloatingLeftBar } from './components/layout/FloatingLeftBar';
 import { CanvasHandle, TopologyCanvas } from './components/canvas/TopologyCanvas';
@@ -28,6 +29,8 @@ import { LinksTableDrawer } from './components/modals/LinksTableDrawer';
 export const App: React.FC = () => {
   const [authed, setAuthed] = useState<boolean>(() => isAuthenticatedSession());
   const initStore = useProjectStore((s) => s.initStore);
+  const currentProject = useProjectStore((s) => s.currentProject);
+  const exitProject = useProjectStore((s) => s.exitProject);
   const loading = useProjectStore((s) => s.loading);
   const deleteDevicePermanently = useProjectStore((s) => s.deleteDevicePermanently);
   const deleteEdge = useProjectStore((s) => s.deleteEdge);
@@ -141,11 +144,21 @@ export const App: React.FC = () => {
         <div className="w-screen h-screen flex items-center justify-center bg-slate-50">
           <Spin size="large" tip="正在加载本地拓扑工程..." />
         </div>
+      ) : !currentProject ? (
+        <ProjectLobby
+          onLock={() => {
+            clearAuthSession();
+            exitProject();
+            setAuthed(false);
+          }}
+        />
       ) : (
         <div className="w-screen h-screen flex flex-col overflow-hidden bg-white">
           <TopToolbar
+            onExitProject={exitProject}
             onLock={() => {
               clearAuthSession();
+              exitProject();
               setAuthed(false);
             }}
           />

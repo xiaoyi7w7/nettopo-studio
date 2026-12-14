@@ -3,6 +3,7 @@ import { Button, Dropdown, Input, message, Space, Tooltip } from 'antd';
 import {
   FileExcelOutlined,
   FolderOpenOutlined,
+  HomeOutlined,
   LockOutlined,
   SaveOutlined,
   SettingOutlined,
@@ -14,10 +15,11 @@ import { exportFullDesignWorkbook, exportWiringWorkbook } from '../../io/excelEx
 import { exportProjectJson, parseProjectJsonFile } from '../../io/projectFile';
 
 interface TopToolbarProps {
+  onExitProject?: () => void;
   onLock?: () => void;
 }
 
-export const TopToolbar: React.FC<TopToolbarProps> = ({ onLock }) => {
+export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock }) => {
   const currentProject = useProjectStore((s) => s.currentProject);
   const updateProjectMeta = useProjectStore((s) => s.updateProjectMeta);
   const importFullProject = useProjectStore((s) => s.importFullProject);
@@ -105,12 +107,18 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onLock }) => {
       </div>
 
       <Space size={8}>
+        {onExitProject && (
+          <Button size="small" icon={<HomeOutlined />} onClick={onExitProject}>
+            项目大厅
+          </Button>
+        )}
+
         <Button
           size="small"
           icon={<FolderOpenOutlined />}
           onClick={() => setProjectManagerOpen(true)}
         >
-          项目
+          切换项目
         </Button>
 
         <Dropdown

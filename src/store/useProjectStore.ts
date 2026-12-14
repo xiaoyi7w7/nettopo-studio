@@ -32,6 +32,7 @@ interface ProjectStore {
   loading: boolean;
 
   initStore: () => Promise<void>;
+  exitProject: () => void;
   saveDeviceModel: (input: {
     brand?: string;
     model: string;
@@ -162,10 +163,14 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
       if (all.length === 0) {
         const demo = createDemoProject();
         await db.projects.put(demo);
-        set({ projects: [demo], currentProject: demo, deviceModels: activeModels, loading: false });
+        set({ projects: [demo], currentProject: null, deviceModels: activeModels, loading: false });
       } else {
-        set({ projects: all, currentProject: all[0], deviceModels: activeModels, loading: false });
+        set({ projects: all, currentProject: null, deviceModels: activeModels, loading: false });
       }
+    },
+
+    exitProject: () => {
+      set({ currentProject: null });
     },
 
     saveDeviceModel: async ({ brand, model, category, ports }) => {
