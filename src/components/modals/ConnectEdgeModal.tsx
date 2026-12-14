@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AutoComplete,
   Button,
+  Checkbox,
   Input,
   InputNumber,
   Modal,
@@ -32,6 +33,7 @@ export const ConnectEdgeModal: React.FC = () => {
   const [srcId, setSrcId] = useState('');
   const [tgtId, setTgtId] = useState('');
   const [edgeLabel, setEdgeLabel] = useState('');
+  const [isAggregated, setIsAggregated] = useState(false);
   const [draftLinks, setDraftLinks] = useState<PhysicalLink[]>([]);
 
   useEffect(() => {
@@ -43,6 +45,7 @@ export const ConnectEdgeModal: React.FC = () => {
       const existing = currentProject.edges.find((e) => e.id === modalState.edgeId);
       if (existing) {
         setEdgeLabel(existing.label ?? '');
+        setIsAggregated(!!existing.isAggregated);
         setDraftLinks(structuredClone(existing.links));
         return;
       }
@@ -63,6 +66,7 @@ export const ConnectEdgeModal: React.FC = () => {
     const estLen = estimateCableLength(sDev, tDev, currentProject.settings.lengthRules);
 
     setEdgeLabel('');
+    setIsAggregated(false);
     setDraftLinks([
       {
         id: uid('lnk'),
@@ -149,10 +153,16 @@ export const ConnectEdgeModal: React.FC = () => {
 
   const handleSave = () => {
     if (modalState.mode === 'edit' && modalState.edgeId) {
-      replaceEdgeLinks(modalState.edgeId, draftLinks, edgeLabel || undefined);
+      replaceEdgeLinks(modalState.edgeId, draftLinks, edgeLabel, isAggregated);
       setSelection({ kind: 'edge', id: modalState.edgeId });
     } else if (draftLinks.length > 0) {
-      const created = createEdgeWithLinks(srcId, tgtId, draftLinks, edgeLabel || undefined);
+      const created = createEdgeWithLinks(
+        srcId,
+        tgtId,
+        draftLinks,
+        edgeLabel || undefined,
+        isAggregated
+      );
       setSelection({ kind: 'edge', id: created.id });
     }
     closeModal();
@@ -315,16 +325,23 @@ export const ConnectEdgeModal: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center justify-between pt-1">
+        <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
           <Space>
             <Button size="small" type="dashed" icon={<PlusOutlined />} onClick={handleAddPair}>
               + 再连一对接口（自动递增）
             </Button>
+            <Checkbox
+              checked={isAggregated}
+              onChange={(e) => setIsAggregated(e.target.checked)}
+              className="text-xs text-slate-600"
+            >
+              设为聚合组（开启“聚合显示”时折叠）
+            </Checkbox>
           </Space>
           <Input
             size="small"
-            className="w-56"
-            placeholder="可选：聚合标签（如 堆叠 / Trunk1）"
+            className="w-52"
+            placeholder="可选：组标签（如 Eth-Trunk1）"
             value={edgeLabel}
             onChange={(e) => setEdgeLabel(e.target.value)}
           />

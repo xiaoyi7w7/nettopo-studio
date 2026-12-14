@@ -18,5 +18,6 @@ export interface TopologyEdge {
   targetAnchor?: string;
   vertices?: { x: number; y: number }[];
   label?: string;
+  isAggregated?: boolean; // 是否为聚合组（开启画布“聚合显示”时仅折叠标记为聚合的线缆）
   links: PhysicalLink[];
 }

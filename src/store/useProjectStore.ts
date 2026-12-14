@@ -79,9 +79,15 @@ interface ProjectStore {
     sourceDeviceId: string,
     targetDeviceId: string,
     links: PhysicalLink[],
-    label?: string
+    label?: string,
+    isAggregated?: boolean
   ) => TopologyEdge;
-  replaceEdgeLinks: (edgeId: string, links: PhysicalLink[], label?: string) => void;
+  replaceEdgeLinks: (
+    edgeId: string,
+    links: PhysicalLink[],
+    label?: string,
+    isAggregated?: boolean
+  ) => void;
   updateEdge: (edgeId: string, patch: Partial<TopologyEdge>) => void;
   deleteEdge: (edgeId: string) => void;
   swapEdgeDirection: (edgeId: string) => void;
@@ -470,42 +476,20 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
       return newEdge;
     },
 
-    createEdgeWithLinks: (sourceDeviceId, targetDeviceId, links, label) => {
-      const p = get().currentProject!;
-      const existing = p.edges.find(
-        (e) =>
-          (e.sourceDeviceId === sourceDeviceId && e.targetDeviceId === targetDeviceId) ||
-          (e.sourceDeviceId === targetDeviceId && e.targetDeviceId === sourceDeviceId)
-      );
-      if (existing) {
-        const normalized = links.map((l) =>
-          existing.sourceDeviceId === sourceDeviceId
-            ? l
-            : { ...l, sourcePort: l.targetPort, targetPort: l.sourcePort }
-        );
-        const updated: TopologyEdge = {
-          ...existing,
-          label: label ?? existing.label,
-          links: [...existing.links, ...normalized],
-        };
-        commitProject((cur) => ({
-          ...cur,
-          edges: cur.edges.map((e) => (e.id === existing.id ? updated : e)),
-        }));
-        return updated;
-      }
+    createEdgeWithLinks: (sourceDeviceId, targetDeviceId, links, label, isAggregated) => {
       const newEdge: TopologyEdge = {
         id: uid('edge'),
         sourceDeviceId,
         targetDeviceId,
         label,
+        isAggregated,
         links,
       };
       commitProject((cur) => ({ ...cur, edges: [...cur.edges, newEdge] }));
       return newEdge;
     },
 
-    replaceEdgeLinks: (edgeId, links, label) => {
+    replaceEdgeLinks: (edgeId, links, label, isAggregated) => {
       if (links.length === 0) {
         commitProject((p) => ({
           ...p,
@@ -516,7 +500,14 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
       commitProject((p) => ({
         ...p,
         edges: p.edges.map((e) =>
-          e.id === edgeId ? { ...e, links, label: label ?? e.label } : e
+          e.id === edgeId
+            ? {
+                ...e,
+                links,
+                label: label !== undefined ? label : e.label,
+                isAggregated: isAggregated !== undefined ? isAggregated : e.isAggregated,
+              }
+            : e
         ),
       }));
     },

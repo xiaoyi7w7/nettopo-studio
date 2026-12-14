@@ -533,233 +533,270 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         );
       }
 
-      // 3. 连线（支持 EVE-NG 平行双端接口标注 / 聚合模式）
+      // 3. 连线（支持多独立堆叠组/聚合组共存、选择性聚合显示、平行双端接口标注）
       const cableColorMap = new Map(
         currentProject.settings.cableTypes.map((c) => [c.name, c])
       );
 
+      // 按无向设备对分组，统一分配平行槽位，避免同对设备间多个堆叠组/普通线重叠
+      const edgesByPair = new Map<string, typeof currentProject.edges>();
       for (const edge of currentProject.edges) {
-        const srcPt = devPosMap.get(edge.sourceDeviceId);
-        const tgtPt = devPosMap.get(edge.targetDeviceId);
-        if (!srcPt || !tgtPt) continue;
+        if (!devPosMap.has(edge.sourceDeviceId) || !devPosMap.has(edge.targetDeviceId)) continue;
+        const pairKey = [edge.sourceDeviceId, edge.targetDeviceId].sort().join('::');
+        const list = edgesByPair.get(pairKey) ?? [];
+        list.push(edge);
+        edgesByPair.set(pairKey, list);
+      }
 
-        const srcCellId = `dev-${edge.sourceDeviceId}`;
-        const tgtCellId = `dev-${edge.targetDeviceId}`;
-        const isSelected = selection.kind === 'edge' && selection.id === edge.id;
+      for (const [, pairEdges] of edgesByPair.entries()) {
+        const [idA, idB] = [pairEdges[0].sourceDeviceId, pairEdges[0].targetDeviceId].sort();
+        const ptA = devPosMap.get(idA)!;
+        const ptB = devPosMap.get(idB)!;
+        const pairDx = ptB.cx - ptA.cx;
+        const pairDy = ptB.cy - ptA.cy;
+        const pairDist = Math.max(1, Math.hypot(pairDx, pairDy));
+        const pairNx = -pairDy / pairDist;
+        const pairNy = pairDx / pairDist;
 
-        if (edgeDisplayMode === 'bundled' && edge.links.length > 1) {
-          const firstLink = edge.links[0];
-          const cableCfg = firstLink ? cableColorMap.get(firstLink.cableType) : undefined;
-          const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#334155';
-          const badgeText = edge.label
-            ? `${edge.label} (×${edge.links.length})`
-            : `×${edge.links.length} ${firstLink?.cableType || ''}`;
+        const isBundledEdge = (e: (typeof pairEdges)[number]) =>
+          edgeDisplayMode === 'bundled' && !!e.isAggregated && e.links.length > 1;
 
-          cells.push(
-            graph.createEdge({
-              id: `edge-${edge.id}`,
-              source: { cell: srcCellId },
-              target: { cell: tgtCellId },
-              zIndex: 5,
-              data: { kind: 'edge', id: edge.id },
-              attrs: {
-                line: {
-                  stroke: strokeColor,
-                  strokeWidth: isSelected ? 4 : 3,
-                  strokeDasharray: cableCfg?.dashed ? '6 4' : undefined,
-                  targetMarker: null,
-                },
-              },
-              labels: [
-                {
-                  position: 0.5,
-                  attrs: {
-                    text: {
-                      text: badgeText,
-                      fontSize: 10,
-                      fill: '#0f172a',
-                      fontWeight: 600,
-                      textAnchor: 'middle',
-                      textVerticalAnchor: 'middle',
-                    },
-                    rect: {
-                      fill: '#ffffff',
-                      stroke: strokeColor,
-                      strokeWidth: 1,
-                      rx: 4,
-                      ry: 4,
-                      ref: 'text',
-                      refWidth: 10,
-                      refHeight: 4,
-                      refX: -5,
-                      refY: -2,
-                    },
-                  },
-                },
-              ],
-            })
-          );
-        } else {
-          // EVE-NG 平行线 + 两端各自独立接口标签 + 堆叠线虚线圈
-          const total = edge.links.length;
+        const totalPairSlots = pairEdges.reduce(
+          (sum, e) => sum + (isBundledEdge(e) ? 1 : e.links.length),
+          0
+        );
+        const spacing = pairEdges.length === 1 && pairEdges[0].links.every((l) => l.cableType.includes('堆叠')) ? 16 : 22;
+        let slotCursor = 0;
+
+        for (const edge of pairEdges) {
+          const srcPt = devPosMap.get(edge.sourceDeviceId)!;
+          const tgtPt = devPosMap.get(edge.targetDeviceId)!;
+          const srcCellId = `dev-${edge.sourceDeviceId}`;
+          const tgtCellId = `dev-${edge.targetDeviceId}`;
+          const isSelected = selection.kind === 'edge' && selection.id === edge.id;
           const dx = tgtPt.cx - srcPt.cx;
           const dy = tgtPt.cy - srcPt.cy;
-          const dist = Math.max(1, Math.hypot(dx, dy));
-          const nx = -dy / dist;
-          const ny = dx / dist;
 
-          // 方向自适应端口标签位置：朝上的线离设备近，朝下的线离设备远（避开设备名）
-          const isHorizontal = Math.abs(dy) < Math.abs(dx) * 0.45;
-          const srcPos = isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34;
-          const tgtPos = isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66;
-
-          const stackIndices: number[] = [];
-          edge.links.forEach((l, i) => {
-            if (l.cableType.includes('堆叠')) stackIndices.push(i);
-          });
-          const hasStackBundle = stackIndices.length >= 2;
-
-          edge.links.forEach((lnk, idx) => {
-            const cableCfg = cableColorMap.get(lnk.cableType);
-            const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#475569';
-            const offsetIndex = idx - (total - 1) / 2;
-            const offsetPx = offsetIndex * (hasStackBundle && total === stackIndices.length ? 16 : 22);
-
+          if (isBundledEdge(edge)) {
+            const slotIdx = slotCursor++;
+            const offsetPx = (slotIdx - (totalPairSlots - 1) / 2) * spacing;
             const vertices =
-              total > 1 && Math.abs(offsetPx) > 1
+              totalPairSlots > 1 && Math.abs(offsetPx) > 1
                 ? [
                     {
-                      x: Math.round((srcPt.cx + tgtPt.cx) / 2 + nx * offsetPx),
-                      y: Math.round((srcPt.cy + tgtPt.cy) / 2 + ny * offsetPx),
+                      x: Math.round((srcPt.cx + tgtPt.cx) / 2 + pairNx * offsetPx),
+                      y: Math.round((srcPt.cy + tgtPt.cy) / 2 + pairNy * offsetPx),
                     },
                   ]
                 : undefined;
 
-            const labels = showPortLabelsOnCanvas
-              ? [
-                  ...(lnk.sourcePort
-                    ? [
-                        {
-                          position: srcPos,
-                          attrs: {
-                            text: {
-                              text: lnk.sourcePort,
-                              fontSize: 10,
-                              fontFamily: 'Consolas, Monaco, monospace',
-                              fontWeight: 500,
-                              fill: '#1e293b',
-                              textAnchor: 'middle',
-                              textVerticalAnchor: 'middle',
-                            },
-                            rect: {
-                              fill: '#ffffff',
-                              stroke: '#cbd5e1',
-                              strokeWidth: 0.9,
-                              rx: 4,
-                              ry: 4,
-                              ref: 'text',
-                              refWidth: 10,
-                              refHeight: 4,
-                              refX: -5,
-                              refY: -2,
-                            },
-                          },
-                        },
-                      ]
-                    : []),
-                  ...(lnk.targetPort
-                    ? [
-                        {
-                          position: tgtPos,
-                          attrs: {
-                            text: {
-                              text: lnk.targetPort,
-                              fontSize: 10,
-                              fontFamily: 'Consolas, Monaco, monospace',
-                              fontWeight: 500,
-                              fill: '#1e293b',
-                              textAnchor: 'middle',
-                              textVerticalAnchor: 'middle',
-                            },
-                            rect: {
-                              fill: '#ffffff',
-                              stroke: '#cbd5e1',
-                              strokeWidth: 0.9,
-                              rx: 4,
-                              ry: 4,
-                              ref: 'text',
-                              refWidth: 10,
-                              refHeight: 4,
-                              refX: -5,
-                              refY: -2,
-                            },
-                          },
-                        },
-                      ]
-                    : []),
-                ]
-              : [];
+            const firstLink = edge.links[0];
+            const cableCfg = firstLink ? cableColorMap.get(firstLink.cableType) : undefined;
+            const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#334155';
+            const badgeText = edge.label
+              ? `${edge.label} (×${edge.links.length})`
+              : `×${edge.links.length} ${firstLink?.cableType || ''}`;
 
             cells.push(
               graph.createEdge({
-                id: `edge-${edge.id}-lnk-${lnk.id}`,
+                id: `edge-${edge.id}`,
                 source: { cell: srcCellId },
                 target: { cell: tgtCellId },
                 vertices,
                 connector: { name: 'smooth' },
                 zIndex: 5,
-                data: { kind: 'edge', id: edge.id, linkId: lnk.id },
+                data: { kind: 'edge', id: edge.id },
                 attrs: {
                   line: {
                     stroke: strokeColor,
-                    strokeWidth: isSelected ? 3 : 2,
+                    strokeWidth: isSelected ? 4 : 3,
                     strokeDasharray: cableCfg?.dashed ? '6 4' : 'none',
                     targetMarker: null,
                   },
                 },
-                labels,
-              })
-            );
-          });
-
-          // 堆叠线虚线束线环（参考拓扑图：虚线椭圆将多条堆叠线套在一起）
-          if (hasStackBundle) {
-            const firstStackLink = edge.links[stackIndices[0]];
-            const stackColor = cableColorMap.get(firstStackLink.cableType)?.color || '#8b5cf6';
-            const spacing = total === stackIndices.length ? 16 : 22;
-            const avgOffsetIdx =
-              stackIndices.reduce((acc, idx) => acc + (idx - (total - 1) / 2), 0) /
-              stackIndices.length;
-            const avgOffsetPx = avgOffsetIdx * spacing;
-
-            const midX = (srcPt.cx + tgtPt.cx) / 2 + nx * avgOffsetPx;
-            const midY = (srcPt.cy + tgtPt.cy) / 2 + ny * avgOffsetPx;
-            const ringW = 18;
-            const ringH = Math.max(34, stackIndices.length * spacing + 14);
-            const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-
-            cells.push(
-              graph.createNode({
-                id: `stack-ring-${edge.id}`,
-                shape: 'ellipse',
-                x: Math.round(midX - ringW / 2),
-                y: Math.round(midY - ringH / 2),
-                width: ringW,
-                height: ringH,
-                angle: angleDeg,
-                zIndex: 8,
-                data: { kind: 'edge', id: edge.id },
-                attrs: {
-                  body: {
-                    fill: 'transparent',
-                    stroke: isSelected ? '#1677ff' : stackColor,
-                    strokeWidth: 2,
-                    strokeDasharray: '4 3',
-                    cursor: 'pointer',
+                labels: [
+                  {
+                    position: 0.5,
+                    attrs: {
+                      text: {
+                        text: badgeText,
+                        fontSize: 10,
+                        fill: '#0f172a',
+                        fontWeight: 600,
+                        textAnchor: 'middle',
+                        textVerticalAnchor: 'middle',
+                      },
+                      rect: {
+                        fill: '#ffffff',
+                        stroke: strokeColor,
+                        strokeWidth: 1,
+                        rx: 4,
+                        ry: 4,
+                        ref: 'text',
+                        refWidth: 10,
+                        refHeight: 4,
+                        refX: -5,
+                        refY: -2,
+                      },
+                    },
                   },
-                },
+                ],
               })
             );
+          } else {
+            // 方向自适应端口标签位置：朝上的线离设备近，朝下的线离设备远（避开设备名）
+            const isHorizontal = Math.abs(dy) < Math.abs(dx) * 0.45;
+            const srcPos = isHorizontal ? 0.22 : dy < 0 ? 0.16 : 0.34;
+            const tgtPos = isHorizontal ? 0.78 : dy > 0 ? 0.84 : 0.66;
+
+            const stackSlotOffsets: number[] = [];
+            let firstStackCableType = '';
+
+            edge.links.forEach((lnk) => {
+              const slotIdx = slotCursor++;
+              const offsetPx = (slotIdx - (totalPairSlots - 1) / 2) * spacing;
+              if (lnk.cableType.includes('堆叠')) {
+                stackSlotOffsets.push(offsetPx);
+                if (!firstStackCableType) firstStackCableType = lnk.cableType;
+              }
+
+              const cableCfg = cableColorMap.get(lnk.cableType);
+              const strokeColor = isSelected ? '#1677ff' : cableCfg?.color || '#475569';
+
+              const vertices =
+                totalPairSlots > 1 && Math.abs(offsetPx) > 1
+                  ? [
+                      {
+                        x: Math.round((srcPt.cx + tgtPt.cx) / 2 + pairNx * offsetPx),
+                        y: Math.round((srcPt.cy + tgtPt.cy) / 2 + pairNy * offsetPx),
+                      },
+                    ]
+                  : undefined;
+
+              const labels = showPortLabelsOnCanvas
+                ? [
+                    ...(lnk.sourcePort
+                      ? [
+                          {
+                            position: srcPos,
+                            attrs: {
+                              text: {
+                                text: lnk.sourcePort,
+                                fontSize: 10,
+                                fontFamily: 'Consolas, Monaco, monospace',
+                                fontWeight: 500,
+                                fill: '#1e293b',
+                                textAnchor: 'middle',
+                                textVerticalAnchor: 'middle',
+                              },
+                              rect: {
+                                fill: '#ffffff',
+                                stroke: '#cbd5e1',
+                                strokeWidth: 0.9,
+                                rx: 4,
+                                ry: 4,
+                                ref: 'text',
+                                refWidth: 10,
+                                refHeight: 4,
+                                refX: -5,
+                                refY: -2,
+                              },
+                            },
+                          },
+                        ]
+                      : []),
+                    ...(lnk.targetPort
+                      ? [
+                          {
+                            position: tgtPos,
+                            attrs: {
+                              text: {
+                                text: lnk.targetPort,
+                                fontSize: 10,
+                                fontFamily: 'Consolas, Monaco, monospace',
+                                fontWeight: 500,
+                                fill: '#1e293b',
+                                textAnchor: 'middle',
+                                textVerticalAnchor: 'middle',
+                              },
+                              rect: {
+                                fill: '#ffffff',
+                                stroke: '#cbd5e1',
+                                strokeWidth: 0.9,
+                                rx: 4,
+                                ry: 4,
+                                ref: 'text',
+                                refWidth: 10,
+                                refHeight: 4,
+                                refX: -5,
+                                refY: -2,
+                              },
+                            },
+                          },
+                        ]
+                      : []),
+                  ]
+                : [];
+
+              cells.push(
+                graph.createEdge({
+                  id: `edge-${edge.id}-lnk-${lnk.id}`,
+                  source: { cell: srcCellId },
+                  target: { cell: tgtCellId },
+                  vertices,
+                  connector: { name: 'smooth' },
+                  zIndex: 5,
+                  data: { kind: 'edge', id: edge.id, linkId: lnk.id },
+                  attrs: {
+                    line: {
+                      stroke: strokeColor,
+                      strokeWidth: isSelected ? 3 : 2,
+                      strokeDasharray: cableCfg?.dashed ? '6 4' : 'none',
+                      targetMarker: null,
+                    },
+                  },
+                  labels,
+                })
+              );
+            });
+
+            // 该独立连线组自身的堆叠虚线束线环（多个堆叠组各自独立成环）
+            if (stackSlotOffsets.length >= 2) {
+              const stackColor = cableColorMap.get(firstStackCableType)?.color || '#8b5cf6';
+              const avgOffsetPx =
+                stackSlotOffsets.reduce((a, b) => a + b, 0) / stackSlotOffsets.length;
+              const minOff = Math.min(...stackSlotOffsets);
+              const maxOff = Math.max(...stackSlotOffsets);
+
+              const midX = (srcPt.cx + tgtPt.cx) / 2 + pairNx * avgOffsetPx;
+              const midY = (srcPt.cy + tgtPt.cy) / 2 + pairNy * avgOffsetPx;
+              const ringW = 18;
+              const ringH = Math.max(34, maxOff - minOff + 22);
+              const angleDeg = (Math.atan2(pairDy, pairDx) * 180) / Math.PI;
+
+              cells.push(
+                graph.createNode({
+                  id: `stack-ring-${edge.id}`,
+                  shape: 'ellipse',
+                  x: Math.round(midX - ringW / 2),
+                  y: Math.round(midY - ringH / 2),
+                  width: ringW,
+                  height: ringH,
+                  angle: angleDeg,
+                  zIndex: 8,
+                  data: { kind: 'edge', id: edge.id },
+                  attrs: {
+                    body: {
+                      fill: 'transparent',
+                      stroke: isSelected ? '#1677ff' : stackColor,
+                      strokeWidth: 2,
+                      strokeDasharray: '4 3',
+                      cursor: 'pointer',
+                    },
+                  },
+                })
+              );
+            }
           }
         }
       }
