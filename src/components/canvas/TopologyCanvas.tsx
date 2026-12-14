@@ -472,7 +472,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                 fill: fillColor,
                 stroke: isSelected ? '#1677ff' : baseHex,
                 strokeWidth: isSelected ? 2.5 : 1.8,
-                strokeDasharray: isDashed ? '6 4' : undefined,
+                strokeDasharray: isDashed ? '6 4' : 'none',
               },
               label: {
                 text: zone.name,
@@ -686,8 +686,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                   line: {
                     stroke: strokeColor,
                     strokeWidth: isSelected ? 3 : 2,
-                    // 堆叠线用实线配合虚线圈（参考拓扑图风格），其它按配置
-                    strokeDasharray: !isStackEdge && cableCfg?.dashed ? '6 4' : undefined,
+                    strokeDasharray: cableCfg?.dashed ? '6 4' : 'none',
                     targetMarker: null,
                   },
                 },
@@ -937,8 +936,13 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
             {currentProject.settings.cableTypes.map((ct) => (
               <div key={ct.name} className="flex items-center gap-2.5">
                 <span
-                  className="inline-block w-6 h-0.5 rounded-full"
-                  style={{ borderTop: `2.5px ${ct.dashed ? 'dashed' : 'solid'} ${ct.color}` }}
+                  className="inline-block w-6"
+                  style={{
+                    height: 0,
+                    borderTopWidth: 2.5,
+                    borderTopStyle: ct.dashed ? 'dashed' : 'solid',
+                    borderTopColor: ct.color,
+                  }}
                 />
                 <span className="text-slate-600">{ct.name}</span>
               </div>
@@ -992,18 +996,18 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                 }}
                 className="w-8 h-6 p-0 border border-slate-300 rounded cursor-pointer bg-white"
               />
-              <span className="flex items-center gap-1 text-slate-600 shrink-0">
-                虚线
-                <Switch
-                  size="small"
-                  checked={!!ct.dashed}
-                  onChange={(v) => {
-                    const next = [...draftCables];
-                    next[idx] = { ...ct, dashed: v };
-                    setDraftCables(next);
-                  }}
-                />
-              </span>
+              <Radio.Group
+                size="small"
+                value={!!ct.dashed}
+                onChange={(e) => {
+                  const next = [...draftCables];
+                  next[idx] = { ...ct, dashed: e.target.value };
+                  setDraftCables(next);
+                }}
+              >
+                <Radio.Button value={false}>实线</Radio.Button>
+                <Radio.Button value={true}>虚线</Radio.Button>
+              </Radio.Group>
               <Popconfirm
                 title="确认删除该图例项？"
                 onConfirm={() => setDraftCables(draftCables.filter((_, i) => i !== idx))}
