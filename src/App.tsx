@@ -23,6 +23,7 @@ import { SettingsModal } from './components/layout/SettingsModal';
 import { ImportExcelModal } from './components/layout/ImportExcelModal';
 import { AddNodeModal } from './components/modals/AddNodeModal';
 import { ConnectEdgeModal } from './components/modals/ConnectEdgeModal';
+import { DeviceModelLibraryModal } from './components/modals/DeviceModelLibraryModal';
 import { DevicePoolDrawer } from './components/modals/DevicePoolDrawer';
 import { LinksTableDrawer } from './components/modals/LinksTableDrawer';
 
@@ -145,13 +146,16 @@ export const App: React.FC = () => {
           <Spin size="large" tip="正在加载本地拓扑工程..." />
         </div>
       ) : !currentProject ? (
-        <ProjectLobby
-          onLock={() => {
-            clearAuthSession();
-            exitProject();
-            setAuthed(false);
-          }}
-        />
+        <>
+          <ProjectLobby
+            onLock={() => {
+              clearAuthSession();
+              exitProject();
+              setAuthed(false);
+            }}
+          />
+          <DeviceModelLibraryModal />
+        </>
       ) : (
         <div className="w-screen h-screen flex flex-col overflow-hidden bg-white">
           <TopToolbar
@@ -167,6 +171,7 @@ export const App: React.FC = () => {
 
           <AddNodeModal />
           <ConnectEdgeModal />
+          <DeviceModelLibraryModal />
           <DevicePoolDrawer />
           <LinksTableDrawer />
           <ProjectManagerModal />

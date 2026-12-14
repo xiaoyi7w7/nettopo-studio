@@ -14,13 +14,13 @@ import {
   Switch,
   Tag,
 } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, PlusOutlined, SaveOutlined, SettingOutlined } from '@ant-design/icons';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
 import { DEVICE_CATEGORY_META } from '../../core/defaults';
 import { DeviceCategory, DevicePort } from '../../types';
 import { getDeviceSvgDataUri } from '../icons/deviceSvgs';
-import { generatePortsFromTemplate, getDevicePorts, incrementPortName } from '../../core/portGenerator';
+import { getDevicePorts, incrementPortName } from '../../core/portGenerator';
 
 const CATEGORY_LIST: DeviceCategory[] = [
   'core_switch',
@@ -38,6 +38,7 @@ export const AddNodeModal: React.FC = () => {
   const modalState = useUIStore((s) => s.addNodeModal);
   const closeModal = useUIStore((s) => s.closeAddNodeModal);
   const openConnectModal = useUIStore((s) => s.openConnectModal);
+  const setModelLibraryOpen = useUIStore((s) => s.setModelLibraryOpen);
   const setSelection = useUIStore((s) => s.setSelection);
 
   const currentProject = useProjectStore((s) => s.currentProject);
@@ -98,32 +99,24 @@ export const AddNodeModal: React.FC = () => {
       setBrand('');
       setModel('');
       setMgmtIp('');
-      const defaultTpl = currentProject.settings.portTemplates[0];
-      setPortTemplateId(defaultTpl?.id);
-      setPorts(
-        defaultTpl
-          ? generatePortsFromTemplate(defaultTpl).map((p) => ({
-              name: p.portName,
-              portType: p.portType,
-            }))
-          : []
-      );
+      const defaultModel = deviceModels[0];
+      setPortTemplateId(defaultModel?.id);
+      setPorts(defaultModel ? structuredClone(defaultModel.ports) : []);
     }
   }, [modalState, currentProject]);
 
   if (!currentProject) return null;
 
-  const handleTemplateChange = (tplId: string | undefined) => {
-    setPortTemplateId(tplId);
-    if (!tplId) return;
-    const tpl = currentProject.settings.portTemplates.find((t) => t.id === tplId);
-    if (tpl) {
-      setPorts(
-        generatePortsFromTemplate(tpl).map((p) => ({
-          name: p.portName,
-          portType: p.portType,
-        }))
-      );
+  const handleLoadFromModelLibrary = (modelId: string | undefined) => {
+    setPortTemplateId(modelId);
+    if (!modelId) return;
+    const found = deviceModels.find((m) => m.id === modelId);
+    if (found) {
+      if (found.brand) setBrand(found.brand);
+      setModel(found.model);
+      setCategory(found.category);
+      setPorts(structuredClone(found.ports));
+      message.success(`已从型号库加载「${found.model}」的 ${found.ports.length} 个接口`);
     }
   };
 
@@ -344,15 +337,24 @@ export const AddNodeModal: React.FC = () => {
             <Select
               size="small"
               allowClear
-              className="w-56"
-              placeholder="从预设型号模板加载接口..."
+              showSearch
+              optionFilterProp="label"
+              className="w-60"
+              placeholder="从设备型号库加载接口..."
               value={portTemplateId}
-              onChange={handleTemplateChange}
-              options={currentProject.settings.portTemplates.map((t) => ({
-                value: t.id,
-                label: t.name,
+              onChange={handleLoadFromModelLibrary}
+              options={deviceModels.map((m) => ({
+                value: m.id,
+                label: `${m.brand ? `[${m.brand}] ` : ''}${m.model} (${m.ports.length}口)`,
               }))}
             />
+            <Button
+              size="small"
+              icon={<SettingOutlined />}
+              onClick={() => setModelLibraryOpen(true)}
+            >
+              型号库
+            </Button>
             <Button size="small" onClick={() => setPorts([])}>
               清空接口
             </Button>

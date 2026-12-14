@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Button, Empty, Input, message, Modal, Popconfirm, Space, Tag } from 'antd';
 import {
   ArrowRightOutlined,
+  DatabaseOutlined,
   DeleteOutlined,
   FolderOpenOutlined,
   LockOutlined,
@@ -26,6 +27,7 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
 
   const setSelection = useUIStore((s) => s.setSelection);
   const setActiveStep = useUIStore((s) => s.setActiveStep);
+  const setModelLibraryOpen = useUIStore((s) => s.setModelLibraryOpen);
 
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -77,6 +79,9 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
         </div>
 
         <Space>
+          <Button icon={<DatabaseOutlined />} onClick={() => setModelLibraryOpen(true)}>
+            设备型号库
+          </Button>
           <Button icon={<UploadOutlined />} onClick={() => jsonInputRef.current?.click()}>
             导入工程 (.nettopo.json)
           </Button>

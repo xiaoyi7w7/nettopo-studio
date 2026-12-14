@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Button, Dropdown, Input, message, Space, Tooltip } from 'antd';
 import {
+  DatabaseOutlined,
   FileExcelOutlined,
   FolderOpenOutlined,
   HomeOutlined,
@@ -26,6 +27,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
 
   const setProjectManagerOpen = useUIStore((s) => s.setProjectManagerOpen);
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen);
+  const setModelLibraryOpen = useUIStore((s) => s.setModelLibraryOpen);
   const setImportExcelOpen = useUIStore((s) => s.setImportExcelOpen);
 
   const [editingName, setEditingName] = useState(false);
@@ -150,6 +152,14 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
             工程备份/导入
           </Button>
         </Dropdown>
+
+        <Button
+          size="small"
+          icon={<DatabaseOutlined />}
+          onClick={() => setModelLibraryOpen(true)}
+        >
+          设备型号库
+        </Button>
 
         <Button
           size="small"

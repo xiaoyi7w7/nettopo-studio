@@ -43,6 +43,7 @@ interface UIState {
   poolDrawerOpen: boolean;
   projectManagerOpen: boolean;
   settingsOpen: boolean;
+  modelLibraryOpen: boolean;
   importExcelOpen: boolean;
   addNodeModal: AddNodeModalState;
   connectModal: ConnectModalState;
@@ -60,6 +61,7 @@ interface UIState {
   setPoolDrawerOpen: (open: boolean) => void;
   setProjectManagerOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  setModelLibraryOpen: (open: boolean) => void;
   setImportExcelOpen: (open: boolean) => void;
   openAddNodeModal: (opts?: Partial<AddNodeModalState>) => void;
   closeAddNodeModal: () => void;
@@ -81,6 +83,7 @@ export const useUIStore = create<UIState>((set) => ({
   poolDrawerOpen: false,
   projectManagerOpen: false,
   settingsOpen: false,
+  modelLibraryOpen: false,
   importExcelOpen: false,
   addNodeModal: { open: false, mode: 'create' },
   connectModal: { open: false, mode: 'create', sourceDeviceId: '', targetDeviceId: '' },
@@ -98,6 +101,7 @@ export const useUIStore = create<UIState>((set) => ({
   setPoolDrawerOpen: (poolDrawerOpen) => set({ poolDrawerOpen }),
   setProjectManagerOpen: (projectManagerOpen) => set({ projectManagerOpen }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setModelLibraryOpen: (modelLibraryOpen) => set({ modelLibraryOpen }),
   setImportExcelOpen: (importExcelOpen) => set({ importExcelOpen }),
   openAddNodeModal: (opts) =>
     set({
