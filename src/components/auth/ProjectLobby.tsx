@@ -6,23 +6,32 @@ import {
   CloudUploadOutlined,
   DatabaseOutlined,
   DeleteOutlined,
+  HistoryOutlined,
   LaptopOutlined,
-  LockOutlined,
+  LogoutOutlined,
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
+  TeamOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { parseProjectJsonFile } from '../../io/projectFile';
 import { Project } from '../../types';
+import { UserPermissionsModal } from '../modals/UserPermissionsModal';
+import { AuditLogModal } from '../modals/AuditLogModal';
 
 interface ProjectLobbyProps {
-  onLock: () => void;
+  onLogout: () => void;
 }
 
-export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
+export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLogout }) => {
+  const user = useAuthStore((s) => s.user);
+  const canEditOnline = !!user && (user.role === 'admin' || user.canEditOnline);
+  const isAdmin = user?.role === 'admin';
+
   const projects = useProjectStore((s) => s.projects);
   const onlineProjects = useProjectStore((s) => s.onlineProjects);
   const fetchOnlineProjects = useProjectStore((s) => s.fetchOnlineProjects);
@@ -40,9 +49,15 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [newStorage, setNewStorage] = useState<'local' | 'online'>('online');
+  const [newStorage, setNewStorage] = useState<'local' | 'online'>(
+    canEditOnline ? 'online' : 'local'
+  );
   const [syncingAll, setSyncingAll] = useState(false);
   const [refreshingOnline, setRefreshingOnline] = useState(false);
+  const [permOpen, setPermOpen] = useState(false);
+  const [logModal, setLogModal] = useState<{ open: boolean; projectId?: string; projectName?: string }>({
+    open: false,
+  });
   const jsonInputRef = useRef<HTMLInputElement>(null);
 
   const filterList = (list: Project[]) => {
@@ -74,7 +89,8 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
       return;
     }
     try {
-      await createProject(trimmed, newDesc.trim() || undefined, newStorage);
+      const targetStorage = canEditOnline ? newStorage : 'local';
+      await createProject(trimmed, newDesc.trim() || undefined, targetStorage);
       setNewName('');
       setNewDesc('');
       setCreateOpen(false);
@@ -115,6 +131,7 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
 
   const renderProjectCard = (proj: Project, storage: 'local' | 'online') => {
     const linkCount = proj.edges.reduce((acc, e) => acc + e.links.length, 0);
+    const canDelete = storage === 'local' || canEditOnline;
     return (
       <div
         key={`${storage}-${proj.id}`}
@@ -125,16 +142,24 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
             <h3 className="text-sm font-bold text-slate-800 m-0 line-clamp-2 flex-1">
               {proj.name}
             </h3>
-            <Popconfirm
-              title={
-                storage === 'online'
-                  ? '确认删除该云端在线项目？（所有人将同步删除）'
-                  : '确认删除该本地项目？'
-              }
-              onConfirm={() => deleteProject(proj.id, storage)}
-            >
-              <Button size="small" type="text" danger icon={<DeleteOutlined />} />
-            </Popconfirm>
+            {canDelete && (
+              <Popconfirm
+                title={
+                  storage === 'online'
+                    ? '确认删除该云端在线项目？（所有人将同步删除）'
+                    : '确认删除该本地项目？'
+                }
+                onConfirm={async () => {
+                  try {
+                    await deleteProject(proj.id, storage);
+                  } catch (err) {
+                    message.error((err as Error).message);
+                  }
+                }}
+              >
+                <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+              </Popconfirm>
+            )}
           </div>
           {proj.description && (
             <p className="text-xs text-slate-500 m-0 line-clamp-2">{proj.description}</p>
@@ -145,7 +170,11 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
               icon={storage === 'online' ? <CloudOutlined /> : <LaptopOutlined />}
               className="m-0 text-[11px]"
             >
-              {storage === 'online' ? '在线共享' : '本地'}
+              {storage === 'online'
+                ? canEditOnline
+                  ? '在线可编辑'
+                  : '在线只读'
+                : '本地'}
             </Tag>
             <Tag color="blue" className="m-0 text-[11px]">
               设备 {proj.devices.length} 台
@@ -161,7 +190,19 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
             {new Date(proj.updatedAt).toLocaleString()}
           </span>
           <Space size={4}>
-            {storage === 'local' && (
+            {storage === 'online' && (
+              <Button
+                size="small"
+                icon={<HistoryOutlined />}
+                title="查看该项目的操作日志"
+                onClick={() =>
+                  setLogModal({ open: true, projectId: proj.id, projectName: proj.name })
+                }
+              >
+                日志
+              </Button>
+            )}
+            {storage === 'local' && canEditOnline && (
               <Button
                 size="small"
                 icon={<CloudUploadOutlined />}
@@ -201,7 +242,12 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
             NT
           </div>
           <div>
-            <div className="font-bold text-slate-800 text-base leading-tight">NetTopo Studio</div>
+            <div className="font-bold text-slate-800 text-base leading-tight flex items-center gap-2">
+              <span>NetTopo Studio</span>
+              <Tag color={isAdmin ? 'gold' : canEditOnline ? 'cyan' : 'default'} className="m-0">
+                {user?.username} {isAdmin ? '(管理员)' : canEditOnline ? '(可编在线)' : '(仅本地)'}
+              </Tag>
+            </div>
             <div className="text-[11px] text-slate-400">
               请选择在线项目或本地项目，或新建项目后进入工作台
             </div>
@@ -209,17 +255,32 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
         </div>
 
         <Space>
+          {isAdmin && (
+            <Button icon={<TeamOutlined />} onClick={() => setPermOpen(true)}>
+              用户权限管理
+            </Button>
+          )}
+          <Button icon={<HistoryOutlined />} onClick={() => setLogModal({ open: true })}>
+            全部操作日志
+          </Button>
           <Button icon={<DatabaseOutlined />} onClick={() => setModelLibraryOpen(true)}>
             设备型号库
           </Button>
           <Button icon={<UploadOutlined />} onClick={() => jsonInputRef.current?.click()}>
-            导入工程 (.nettopo.json)
+            导入工程
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              setNewStorage(canEditOnline ? 'online' : 'local');
+              setCreateOpen(true);
+            }}
+          >
             新建项目
           </Button>
-          <Button icon={<LockOutlined />} onClick={onLock}>
-            退出锁定
+          <Button icon={<LogoutOutlined />} onClick={onLogout}>
+            退出登录
           </Button>
         </Space>
       </header>
@@ -243,7 +304,7 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
             >
               刷新在线列表
             </Button>
-            {projects.length > 0 && (
+            {canEditOnline && projects.length > 0 && (
               <Button
                 type="primary"
                 ghost
@@ -261,11 +322,17 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
         <section className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
             <CloudOutlined className="text-blue-600" />
-            <span>在线项目 — 团队共享，所有人可编辑 ({filteredOnline.length})</span>
+            <span>
+              在线项目 —{' '}
+              {canEditOnline ? '云端共享，可编辑并记录操作日志' : '云端共享（当前账号仅可查看）'}{' '}
+              ({filteredOnline.length})
+            </span>
           </div>
           {filteredOnline.length === 0 ? (
             <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">
-              暂无在线项目，可点击「新建项目」选择在线项目，或点击上方「将全部本地项目同步为在线项目」
+              暂无在线项目
+              {canEditOnline &&
+                '，可点击「新建项目」选择在线项目，或点击上方「将全部本地项目同步为在线项目」'}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -304,13 +371,13 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
           <div>
             <div className="text-slate-500 mb-1">项目存储方式</div>
             <Radio.Group
-              value={newStorage}
+              value={canEditOnline ? newStorage : 'local'}
               onChange={(e) => setNewStorage(e.target.value)}
               className="w-full"
             >
-              <Radio.Button value="online">
+              <Radio.Button value="online" disabled={!canEditOnline}>
                 <CloudOutlined className="mr-1" />
-                在线项目（所有人可编辑）
+                在线项目{!canEditOnline ? '（需管理员授权）' : '（云端共享）'}
               </Radio.Button>
               <Radio.Button value="local">
                 <LaptopOutlined className="mr-1" />
@@ -339,6 +406,14 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLock }) => {
           </div>
         </div>
       </Modal>
+
+      <UserPermissionsModal open={permOpen} onClose={() => setPermOpen(false)} />
+      <AuditLogModal
+        open={logModal.open}
+        projectId={logModal.projectId}
+        projectName={logModal.projectName}
+        onClose={() => setLogModal({ open: false })}
+      />
 
       <input
         ref={jsonInputRef}

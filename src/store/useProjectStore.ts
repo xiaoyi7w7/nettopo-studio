@@ -32,6 +32,7 @@ import {
   apiFetchOnlineProjects,
   apiSaveOnlineProject,
 } from '../api/onlineApi';
+import { useAuthStore } from './useAuthStore';
 
 export function uid(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -152,6 +153,11 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
     if (!project) return;
     if (saveTimer) clearTimeout(saveTimer);
     if (project.storage === 'online') {
+      const user = useAuthStore.getState().user;
+      if (!user || (user.role !== 'admin' && !user.canEditOnline)) {
+        set({ onlineSyncState: 'error' });
+        return;
+      }
       set({ onlineSyncState: 'saving' });
       saveTimer = setTimeout(() => {
         apiSaveOnlineProject(project)

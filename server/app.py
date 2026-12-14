@@ -1,19 +1,32 @@
 #!/usr/bin/env python3
 """
-NetTopo Studio 轻量级静态托管 + 在线项目 JSON 存储服务（Python 3 标准库，零外部依赖）
+NetTopo Studio 轻量级静态托管 + 用户认证/权限管理/操作日志/在线项目服务（兼容 Python 3.6+）
 """
+import base64
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import threading
 import time
 from http import HTTPStatus
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 STATIC_DIR = os.environ.get("NETTOPO_STATIC_DIR", "/opt/nettopo-studio")
 DATA_DIR = os.environ.get("NETTOPO_DATA_DIR", "/opt/nettopo-data")
 PORT = int(os.environ.get("NETTOPO_PORT", "8080"))
+
+USERS_FILE = os.path.join(DATA_DIR, "users.json")
+LOGS_FILE = os.path.join(DATA_DIR, "audit_logs.json")
+SECRET_FILE = os.path.join(DATA_DIR, ".secret")
+
+# 管理员初始密码的客户端 SHA-256 摘要（不明文存储密码）
+ADMIN_USERNAME = "xiaoyi7w7"
+ADMIN_CLIENT_SHA256 = "53d9523ba7b0b54576d82f28ad3639172d36b6c8d2f98826a90004417b74a5c6"
+TOKEN_TTL_SEC = 7 * 24 * 3600
 
 os.makedirs(DATA_DIR, exist_ok=True)
 _LOCK = threading.Lock()
@@ -21,6 +34,140 @@ _LOCK = threading.Lock()
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
+
+
+def _get_secret() -> bytes:
+    if os.path.exists(SECRET_FILE):
+        with open(SECRET_FILE, "r", encoding="utf-8") as f:
+            s = f.read().strip()
+            if s:
+                return s.encode("utf-8")
+    s = secrets.token_hex(32)
+    with open(SECRET_FILE, "w", encoding="utf-8") as f:
+        f.write(s)
+    return s.encode("utf-8")
+
+
+_SECRET = _get_secret()
+
+
+def _hash_with_salt(client_sha256: str, salt: str = None) -> str:
+    if salt is None:
+        salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", client_sha256.encode("utf-8"), salt.encode("utf-8"), 12000)
+    return f"{salt}${dk.hex()}"
+
+
+def _verify_hash(client_sha256: str, stored: str) -> bool:
+    if "$" not in stored:
+        return False
+    salt, expected = stored.split("$", 1)
+    actual = _hash_with_salt(client_sha256, salt).split("$", 1)[1]
+    return hmac.compare_digest(actual, expected)
+
+
+def _sign_token(username: str) -> str:
+    exp = int(time.time()) + TOKEN_TTL_SEC
+    payload = base64.urlsafe_b64encode(
+        json.dumps({"u": username, "exp": exp}).encode("utf-8")
+    ).decode("ascii")
+    sig = hmac.new(_SECRET, payload.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{payload}.{sig}"
+
+
+def _verify_token(token: str):
+    if not token or "." not in token:
+        return None
+    payload, sig = token.rsplit(".", 1)
+    expected_sig = hmac.new(_SECRET, payload.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected_sig):
+        return None
+    try:
+        data = json.loads(base64.urlsafe_b64decode(payload.encode("ascii")).decode("utf-8"))
+        if data.get("exp", 0) < int(time.time()):
+            return None
+        return data.get("u")
+    except Exception:
+        return None
+
+
+def _load_users() -> dict:
+    with _LOCK:
+        users = {}
+        if os.path.exists(USERS_FILE):
+            try:
+                with open(USERS_FILE, "r", encoding="utf-8") as f:
+                    users = json.load(f)
+            except Exception:
+                users = {}
+        if ADMIN_USERNAME not in users:
+            users[ADMIN_USERNAME] = {
+                "username": ADMIN_USERNAME,
+                "passwordHash": _hash_with_salt(ADMIN_CLIENT_SHA256),
+                "role": "admin",
+                "canEditOnline": True,
+                "createdAt": int(time.time() * 1000),
+            }
+            with open(USERS_FILE, "w", encoding="utf-8") as f:
+                json.dump(users, f, ensure_ascii=False, indent=2)
+        return users
+
+
+def _save_users(users: dict):
+    with _LOCK:
+        tmp = USERS_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(users, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, USERS_FILE)
+
+
+def _public_user(u: dict) -> dict:
+    return {
+        "username": u["username"],
+        "role": u.get("role", "user"),
+        "canEditOnline": bool(u.get("canEditOnline", False) or u.get("role") == "admin"),
+        "createdAt": u.get("createdAt", 0),
+    }
+
+
+def _append_log(username: str, action: str, project_id: str, project_name: str, detail: str = ""):
+    entry = {
+        "id": f"log-{int(time.time() * 1000)}-{secrets.token_hex(3)}",
+        "timestamp": int(time.time() * 1000),
+        "username": username,
+        "action": action,
+        "projectId": project_id,
+        "projectName": project_name,
+        "detail": detail,
+    }
+    with _LOCK:
+        logs = []
+        if os.path.exists(LOGS_FILE):
+            try:
+                with open(LOGS_FILE, "r", encoding="utf-8") as f:
+                    logs = json.load(f)
+            except Exception:
+                logs = []
+        logs.insert(0, entry)
+        logs = logs[:1000]
+        tmp = LOGS_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(logs, f, ensure_ascii=False)
+        os.replace(tmp, LOGS_FILE)
+
+
+def _read_logs(project_id: str = None):
+    with _LOCK:
+        if not os.path.exists(LOGS_FILE):
+            return []
+        try:
+            with open(LOGS_FILE, "r", encoding="utf-8") as f:
+                logs = json.load(f)
+        except Exception:
+            return []
+    if project_id:
+        return [l for l in logs if l.get("projectId") == project_id]
+    return logs
 
 
 def _safe_id(raw_id: str) -> str:
@@ -34,11 +181,15 @@ def _project_path(proj_id: str) -> str:
     return os.path.join(DATA_DIR, f"{safe}.json")
 
 
+def _is_project_file(fname: str) -> bool:
+    return fname.endswith(".json") and fname not in ("users.json", "audit_logs.json")
+
+
 def _list_projects():
     items = []
     with _LOCK:
         for fname in os.listdir(DATA_DIR):
-            if not fname.endswith(".json"):
+            if not _is_project_file(fname):
                 continue
             fpath = os.path.join(DATA_DIR, fname)
             try:
@@ -58,21 +209,32 @@ def _save_project(proj: dict):
     proj["storage"] = "online"
     proj["updatedAt"] = int(time.time() * 1000)
     fpath = _project_path(proj["id"])
+    existed = os.path.exists(fpath)
     with _LOCK:
         tmp = fpath + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(proj, f, ensure_ascii=False)
         os.replace(tmp, fpath)
-    return proj
+    return proj, existed
 
 
-def _delete_project(proj_id: str) -> bool:
+def _delete_project(proj_id: str):
     fpath = _project_path(proj_id)
+    name = proj_id
     with _LOCK:
         if os.path.exists(fpath):
+            try:
+                with open(fpath, "r", encoding="utf-8") as f:
+                    name = json.load(f).get("name", proj_id)
+            except Exception:
+                pass
             os.remove(fpath)
-            return True
-    return False
+            return True, name
+    return False, name
+
+
+# 确保启动即初始化管理员
+_load_users()
 
 
 class NetTopoHandler(SimpleHTTPRequestHandler):
@@ -83,7 +245,7 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
         self.wfile.write(body)
 
@@ -94,6 +256,29 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    def _current_user(self):
+        auth = self.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            token = auth[7:].strip()
+            uname = _verify_token(token)
+            if uname:
+                users = _load_users()
+                return users.get(uname)
+        return None
+
+    def _require_online_edit(self):
+        user = self._current_user()
+        if not user:
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            return None
+        if user.get("role") != "admin" and not user.get("canEditOnline", False):
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {"error": "当前账号暂无修改在线项目的权限，请联系管理员 xiaoyi7w7 授权"},
+            )
+            return None
+        return user
+
     def do_OPTIONS(self):
         self._send_json(HTTPStatus.OK, {"ok": True})
 
@@ -101,12 +286,37 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/health":
             return self._send_json(HTTPStatus.OK, {"status": "ok"})
+
+        if parsed.path == "/api/auth/me":
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "未登录或会话已过期"})
+            return self._send_json(HTTPStatus.OK, {"user": _public_user(user)})
+
+        if parsed.path == "/api/users":
+            user = self._current_user()
+            if not user or user.get("role") != "admin":
+                return self._send_json(HTTPStatus.FORBIDDEN, {"error": "仅管理员可查看用户列表"})
+            users = _load_users()
+            lst = [_public_user(u) for u in users.values()]
+            lst.sort(key=lambda x: (0 if x["role"] == "admin" else 1, -x["createdAt"]))
+            return self._send_json(HTTPStatus.OK, {"users": lst})
+
+        if parsed.path == "/api/logs":
+            qs = parse_qs(parsed.query)
+            pid = qs.get("projectId", [None])[0]
+            return self._send_json(HTTPStatus.OK, {"logs": _read_logs(pid)})
+
         if parsed.path == "/api/projects":
             return self._send_json(HTTPStatus.OK, {"projects": _list_projects()})
+
         if parsed.path.startswith("/api/projects/"):
-            proj_id = parsed.path[len("/api/projects/"):].strip("/")
+            rest = parsed.path[len("/api/projects/"):].strip("/")
+            if rest.endswith("/logs"):
+                pid = rest[:-5].strip("/")
+                return self._send_json(HTTPStatus.OK, {"logs": _read_logs(pid)})
             try:
-                fpath = _project_path(proj_id)
+                fpath = _project_path(rest)
                 with _LOCK:
                     if not os.path.exists(fpath):
                         return self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
@@ -116,41 +326,143 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
                 return self._send_json(HTTPStatus.OK, {"project": data})
             except Exception as exc:
                 return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
         return super().do_GET()
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/auth/register":
+            try:
+                body = self._read_json_body() or {}
+                username = str(body.get("username", "")).strip()
+                pw_hash = str(body.get("passwordHash", "")).strip()
+                if len(username) < 2 or len(username) > 32:
+                    return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "用户名长度需在 2~32 个字符之间"})
+                if len(pw_hash) != 64:
+                    return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "无效的密码摘要"})
+                users = _load_users()
+                if username in users:
+                    return self._send_json(HTTPStatus.CONFLICT, {"error": "该用户名已被注册"})
+                users[username] = {
+                    "username": username,
+                    "passwordHash": _hash_with_salt(pw_hash),
+                    "role": "user",
+                    "canEditOnline": False,  # 新注册用户默认无在线项目编辑权限
+                    "createdAt": int(time.time() * 1000),
+                }
+                _save_users(users)
+                token = _sign_token(username)
+                _append_log(username, "注册账号", "", "", "新用户注册（默认无在线编辑权限）")
+                return self._send_json(
+                    HTTPStatus.OK, {"token": token, "user": _public_user(users[username])}
+                )
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
+        if parsed.path == "/api/auth/login":
+            try:
+                body = self._read_json_body() or {}
+                username = str(body.get("username", "")).strip()
+                pw_hash = str(body.get("passwordHash", "")).strip()
+                users = _load_users()
+                u = users.get(username)
+                if not u or not _verify_hash(pw_hash, u.get("passwordHash", "")):
+                    return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "用户名或密码错误"})
+                token = _sign_token(username)
+                return self._send_json(HTTPStatus.OK, {"token": token, "user": _public_user(u)})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
+        if parsed.path == "/api/projects/batch":
+            user = self._require_online_edit()
+            if not user:
+                return
+            try:
+                body = self._read_json_body()
+                projects = body.get("projects", []) if isinstance(body, dict) else []
+                saved_list = []
+                for p in projects:
+                    if not isinstance(p, dict):
+                        continue
+                    saved, _ = _save_project(p)
+                    saved_list.append(saved)
+                    _append_log(
+                        user["username"],
+                        "同步上传",
+                        saved["id"],
+                        saved.get("name", ""),
+                        f"同步为在线项目（设备 {len(saved.get('devices', []))} 台）",
+                    )
+                return self._send_json(HTTPStatus.OK, {"projects": saved_list})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
+        return self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_PUT(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/users/") and parsed.path.endswith("/permission"):
+            admin = self._current_user()
+            if not admin or admin.get("role") != "admin":
+                return self._send_json(HTTPStatus.FORBIDDEN, {"error": "仅管理员可修改用户权限"})
+            target_name = parsed.path[len("/api/users/"):-len("/permission")].strip("/")
+            body = self._read_json_body() or {}
+            can_edit = bool(body.get("canEditOnline", False))
+            users = _load_users()
+            if target_name not in users:
+                return self._send_json(HTTPStatus.NOT_FOUND, {"error": "用户不存在"})
+            if users[target_name].get("role") == "admin":
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "不可修改管理员权限"})
+            users[target_name]["canEditOnline"] = can_edit
+            _save_users(users)
+            _append_log(
+                admin["username"],
+                "权限变更",
+                "",
+                target_name,
+                f"{'授予' if can_edit else '收回'}在线项目编辑权限",
+            )
+            return self._send_json(HTTPStatus.OK, {"user": _public_user(users[target_name])})
+
         if parsed.path.startswith("/api/projects/"):
+            user = self._require_online_edit()
+            if not user:
+                return
             proj_id = parsed.path[len("/api/projects/"):].strip("/")
             try:
                 body = self._read_json_body()
                 if not isinstance(body, dict):
                     return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON"})
                 body["id"] = proj_id
-                saved = _save_project(body)
+                action_detail = str(body.pop("_auditDetail", "")).strip()
+                saved, existed = _save_project(body)
+                dev_cnt = len(saved.get("devices", []))
+                lnk_cnt = sum(len(e.get("links", [])) for e in saved.get("edges", []))
+                detail = action_detail or f"设备 {dev_cnt} 台 · 物理线 {lnk_cnt} 条"
+                _append_log(
+                    user["username"],
+                    "修改在线项目" if existed else "创建在线项目",
+                    saved["id"],
+                    saved.get("name", ""),
+                    detail,
+                )
                 return self._send_json(HTTPStatus.OK, {"project": saved})
             except Exception as exc:
                 return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-        return self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    def do_POST(self):
-        parsed = urlparse(self.path)
-        if parsed.path == "/api/projects/batch":
-            try:
-                body = self._read_json_body()
-                projects = body.get("projects", []) if isinstance(body, dict) else []
-                saved_list = [_save_project(p) for p in projects if isinstance(p, dict)]
-                return self._send_json(HTTPStatus.OK, {"projects": saved_list})
-            except Exception as exc:
-                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
         return self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_DELETE(self):
         parsed = urlparse(self.path)
         if parsed.path.startswith("/api/projects/"):
+            user = self._require_online_edit()
+            if not user:
+                return
             proj_id = parsed.path[len("/api/projects/"):].strip("/")
             try:
-                ok = _delete_project(proj_id)
+                ok, pname = _delete_project(proj_id)
+                if ok:
+                    _append_log(user["username"], "删除在线项目", proj_id, pname, "从云服务器删除")
                 return self._send_json(HTTPStatus.OK, {"deleted": ok})
             except Exception as exc:
                 return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})

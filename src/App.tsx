@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ConfigProvider, message, Spin } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { useProjectStore } from './store/useProjectStore';
 import { useUIStore } from './store/useUIStore';
+import { useAuthStore } from './store/useAuthStore';
 import { TopToolbar } from './components/layout/TopToolbar';
-import { LoginGate, isAuthenticatedSession, clearAuthSession } from './components/auth/LoginGate';
+import { LoginGate } from './components/auth/LoginGate';
 import { ProjectLobby } from './components/auth/ProjectLobby';
 import { WorkflowBar } from './components/layout/WorkflowBar';
 import { FloatingLeftBar } from './components/layout/FloatingLeftBar';
@@ -28,7 +29,11 @@ import { DevicePoolDrawer } from './components/modals/DevicePoolDrawer';
 import { LinksTableDrawer } from './components/modals/LinksTableDrawer';
 
 export const App: React.FC = () => {
-  const [authed, setAuthed] = useState<boolean>(() => isAuthenticatedSession());
+  const user = useAuthStore((s) => s.user);
+  const checking = useAuthStore((s) => s.checking);
+  const checkSession = useAuthStore((s) => s.checkSession);
+  const logout = useAuthStore((s) => s.logout);
+
   const initStore = useProjectStore((s) => s.initStore);
   const currentProject = useProjectStore((s) => s.currentProject);
   const exitProject = useProjectStore((s) => s.exitProject);
@@ -42,10 +47,14 @@ export const App: React.FC = () => {
   const canvasRef = useRef<CanvasHandle | null>(null);
 
   useEffect(() => {
-    if (authed) {
+    checkSession();
+  }, [checkSession]);
+
+  useEffect(() => {
+    if (user) {
       initStore();
     }
-  }, [authed, initStore]);
+  }, [user, initStore]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,19 +148,22 @@ export const App: React.FC = () => {
         },
       }}
     >
-      {!authed ? (
-        <LoginGate onSuccess={() => setAuthed(true)} />
+      {checking ? (
+        <div className="w-screen h-screen flex items-center justify-center bg-slate-50">
+          <Spin size="large" tip="正在验证登录状态..." />
+        </div>
+      ) : !user ? (
+        <LoginGate />
       ) : loading ? (
         <div className="w-screen h-screen flex items-center justify-center bg-slate-50">
-          <Spin size="large" tip="正在加载本地拓扑工程..." />
+          <Spin size="large" tip="正在加载工程项目..." />
         </div>
       ) : !currentProject ? (
         <>
           <ProjectLobby
-            onLock={() => {
-              clearAuthSession();
+            onLogout={() => {
+              logout();
               exitProject();
-              setAuthed(false);
             }}
           />
           <DeviceModelLibraryModal />
@@ -161,9 +173,8 @@ export const App: React.FC = () => {
           <TopToolbar
             onExitProject={exitProject}
             onLock={() => {
-              clearAuthSession();
+              logout();
               exitProject();
-              setAuthed(false);
             }}
           />
           <WorkflowBar />

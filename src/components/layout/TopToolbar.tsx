@@ -5,18 +5,23 @@ import {
   DatabaseOutlined,
   FileExcelOutlined,
   FolderOpenOutlined,
+  HistoryOutlined,
   HomeOutlined,
   LaptopOutlined,
-  LockOutlined,
+  LogoutOutlined,
   ReloadOutlined,
   SaveOutlined,
   SettingOutlined,
+  TeamOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { exportFullDesignWorkbook, exportWiringWorkbook } from '../../io/excelExport';
 import { exportProjectJson, parseProjectJsonFile } from '../../io/projectFile';
+import { UserPermissionsModal } from '../modals/UserPermissionsModal';
+import { AuditLogModal } from '../modals/AuditLogModal';
 
 interface TopToolbarProps {
   onExitProject?: () => void;
@@ -24,6 +29,10 @@ interface TopToolbarProps {
 }
 
 export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock }) => {
+  const user = useAuthStore((s) => s.user);
+  const canEditOnline = !!user && (user.role === 'admin' || user.canEditOnline);
+  const isAdmin = user?.role === 'admin';
+
   const currentProject = useProjectStore((s) => s.currentProject);
   const onlineSyncState = useProjectStore((s) => s.onlineSyncState);
   const refreshCurrentOnlineProject = useProjectStore((s) => s.refreshCurrentOnlineProject);
@@ -37,6 +46,8 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
+  const [permOpen, setPermOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
   const jsonInputRef = useRef<HTMLInputElement>(null);
 
   if (!currentProject) return null;
@@ -114,15 +125,25 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
 
         {currentProject.storage === 'online' ? (
           <Space size={4}>
-            <Tag color="cyan" icon={<CloudOutlined />} className="m-0 text-[11px]">
-              在线共享
-              {onlineSyncState === 'saving'
-                ? ' · 保存中'
-                : onlineSyncState === 'saved'
-                ? ' · 已同步'
-                : onlineSyncState === 'error'
-                ? ' · 同步失败'
-                : ''}
+            <Tag
+              color={canEditOnline ? 'cyan' : 'warning'}
+              icon={<CloudOutlined />}
+              className="m-0 text-[11px]"
+            >
+              {canEditOnline ? (
+                <>
+                  在线共享
+                  {onlineSyncState === 'saving'
+                    ? ' · 保存中'
+                    : onlineSyncState === 'saved'
+                    ? ' · 已同步'
+                    : onlineSyncState === 'error'
+                    ? ' · 同步失败'
+                    : ''}
+                </>
+              ) : (
+                '在线只读（无编辑权限）'
+              )}
             </Tag>
             <Tooltip title="从云服务器拉取最新修改">
               <Button
@@ -138,6 +159,16 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
                   }
                 }}
               />
+            </Tooltip>
+            <Tooltip title="查看本项目操作日志">
+              <Button
+                size="small"
+                type="text"
+                icon={<HistoryOutlined />}
+                onClick={() => setLogOpen(true)}
+              >
+                日志
+              </Button>
             </Tooltip>
           </Space>
         ) : (
@@ -231,12 +262,28 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
           </Button>
         </Dropdown>
 
+        {isAdmin && (
+          <Tooltip title="用户权限管理">
+            <Button size="small" icon={<TeamOutlined />} onClick={() => setPermOpen(true)}>
+              权限
+            </Button>
+          </Tooltip>
+        )}
+
         {onLock && (
-          <Tooltip title="退出锁定">
-            <Button size="small" icon={<LockOutlined />} onClick={onLock} />
+          <Tooltip title={`当前账号：${user?.username ?? ''}（点击退出登录）`}>
+            <Button size="small" icon={<LogoutOutlined />} onClick={onLock} />
           </Tooltip>
         )}
       </Space>
+
+      <UserPermissionsModal open={permOpen} onClose={() => setPermOpen(false)} />
+      <AuditLogModal
+        open={logOpen}
+        projectId={currentProject.id}
+        projectName={currentProject.name}
+        onClose={() => setLogOpen(false)}
+      />
 
       <input
         ref={jsonInputRef}
