@@ -1,0 +1,157 @@
+import React, { useEffect, useRef } from 'react';
+import { ConfigProvider, message, Spin } from 'antd';
+import zhCN from 'antd/locale/zh_CN';
+import { useProjectStore } from './store/useProjectStore';
+import { useUIStore } from './store/useUIStore';
+import { TopToolbar } from './components/layout/TopToolbar';
+import { WorkflowBar } from './components/layout/WorkflowBar';
+import { FloatingLeftBar } from './components/layout/FloatingLeftBar';
+import { CanvasHandle, TopologyCanvas } from './components/canvas/TopologyCanvas';
+import { RackLayoutView } from './components/rack/RackLayoutView';
+import { HardwareListView } from './components/workflow/HardwareListView';
+import { DeviceListView } from './components/workflow/DeviceListView';
+import { FloorPlanView } from './components/workflow/FloorPlanView';
+import { VlanPlanView } from './components/workflow/VlanPlanView';
+import { IpPlanView } from './components/workflow/IpPlanView';
+import { LinksTableView } from './components/workflow/LinksTableView';
+import { LoginInfoView } from './components/workflow/LoginInfoView';
+import { DeliverablesView } from './components/workflow/DeliverablesView';
+import { ProjectManagerModal } from './components/layout/ProjectManagerModal';
+import { SettingsModal } from './components/layout/SettingsModal';
+import { ImportExcelModal } from './components/layout/ImportExcelModal';
+import { AddNodeModal } from './components/modals/AddNodeModal';
+import { ConnectEdgeModal } from './components/modals/ConnectEdgeModal';
+import { DevicePoolDrawer } from './components/modals/DevicePoolDrawer';
+import { LinksTableDrawer } from './components/modals/LinksTableDrawer';
+
+export const App: React.FC = () => {
+  const initStore = useProjectStore((s) => s.initStore);
+  const loading = useProjectStore((s) => s.loading);
+  const deleteDevicePermanently = useProjectStore((s) => s.deleteDevicePermanently);
+  const deleteEdge = useProjectStore((s) => s.deleteEdge);
+  const deleteZone = useProjectStore((s) => s.deleteZone);
+  const activeStep = useUIStore((s) => s.activeStep);
+  const setConnectMode = useUIStore((s) => s.setConnectMode);
+  const setSelection = useUIStore((s) => s.setSelection);
+  const canvasRef = useRef<CanvasHandle | null>(null);
+
+  useEffect(() => {
+    initStore();
+  }, [initStore]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setConnectMode(false);
+        return;
+      }
+
+      if (e.key === 'Delete') {
+        const active = document.activeElement as HTMLElement | null;
+        const tag = active?.tagName?.toUpperCase();
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          active?.isContentEditable
+        ) {
+          return;
+        }
+
+        const ui = useUIStore.getState();
+        if (
+          ui.activeStep !== 'topology' ||
+          ui.addNodeModal.open ||
+          ui.connectModal.open ||
+          ui.projectManagerOpen ||
+          ui.settingsOpen ||
+          ui.importExcelOpen
+        ) {
+          return;
+        }
+
+        if (ui.selection.kind === 'device') {
+          deleteDevicePermanently(ui.selection.id);
+          setSelection({ kind: 'none' });
+          message.success('已删除选中设备');
+        } else if (ui.selection.kind === 'edge') {
+          deleteEdge(ui.selection.id);
+          setSelection({ kind: 'none' });
+          message.success('已删除选中连线');
+        } else if (ui.selection.kind === 'zone') {
+          deleteZone(ui.selection.id);
+          setSelection({ kind: 'none' });
+          message.success('已删除选中区域框');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [setConnectMode, deleteDevicePermanently, deleteEdge, deleteZone, setSelection]);
+
+  const renderStepView = () => {
+    switch (activeStep) {
+      case 'hardware':
+        return <HardwareListView />;
+      case 'devices':
+        return <DeviceListView />;
+      case 'floorplan':
+        return <FloorPlanView />;
+      case 'rack':
+        return <RackLayoutView />;
+      case 'topology':
+        return (
+          <>
+            <TopologyCanvas canvasRef={canvasRef} />
+            <FloatingLeftBar canvasRef={canvasRef} />
+          </>
+        );
+      case 'vlan':
+        return <VlanPlanView />;
+      case 'ip':
+        return <IpPlanView />;
+      case 'links':
+        return <LinksTableView />;
+      case 'login':
+        return <LoginInfoView />;
+      case 'deliverables':
+        return <DeliverablesView />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <ConfigProvider
+      locale={zhCN}
+      theme={{
+        token: {
+          colorPrimary: '#1677ff',
+          borderRadius: 6,
+        },
+      }}
+    >
+      {loading ? (
+        <div className="w-screen h-screen flex items-center justify-center bg-slate-50">
+          <Spin size="large" tip="正在加载本地拓扑工程..." />
+        </div>
+      ) : (
+        <div className="w-screen h-screen flex flex-col overflow-hidden bg-white">
+          <TopToolbar />
+          <WorkflowBar />
+          <div className="relative flex-1 overflow-hidden">{renderStepView()}</div>
+
+          <AddNodeModal />
+          <ConnectEdgeModal />
+          <DevicePoolDrawer />
+          <LinksTableDrawer />
+          <ProjectManagerModal />
+          <SettingsModal />
+          <ImportExcelModal />
+        </div>
+      )}
+    </ConfigProvider>
+  );
+};
+
+export default App;

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+*.log
+.env
+.env.*
+~$*
+*.tsbuildinfo
+XX市商业银行生产中心互联网网络区域建设项目-设计文件v2.8.xlsm

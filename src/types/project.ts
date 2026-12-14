@@ -1,0 +1,69 @@
+import { DeviceNode } from './device';
+import { TopologyEdge } from './link';
+import { PortTemplate } from './template';
+import {
+  ConsumableItem,
+  DeviceLoginInfo,
+  FloorPlanRack,
+  HardwareItem,
+  IpLinkExtension,
+  VlanPlanItem,
+} from './workflow';
+
+export interface ZoneGroup {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: string;
+}
+
+export interface CableTypeConfig {
+  name: string;
+  color: string;
+  dashed?: boolean;
+}
+
+export interface LengthRule {
+  id: string;
+  condition: 'same_rack' | 'same_room_diff_rack' | 'diff_room' | 'external';
+  label: string;
+  defaultLength: number;
+}
+
+export interface ExportColumnConfig {
+  key: string;
+  group: 'index' | 'source' | 'target' | 'cable' | 'extra';
+  title: string;
+  enabled: boolean;
+}
+
+export interface ProjectSettings {
+  portTypes: string[];
+  cableTypes: CableTypeConfig[];
+  lengthRules: LengthRule[];
+  exportColumns: ExportColumnConfig[];
+  cableLabelFormat: string; // e.g. '{rack}-{uPos}-{shortName}-{port}'
+  portTemplates: PortTemplate[];
+  rackHeights?: Record<string, number>; // key: `${room}::${rack}`, value: 总U数（默认42）
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description?: string;
+  updatedAt: number;
+  zones: ZoneGroup[];
+  devices: DeviceNode[];
+  edges: TopologyEdge[];
+  settings: ProjectSettings;
+  // 完整工程工作流扩展数据
+  hardwareItems?: HardwareItem[];
+  floorPlanRacks?: FloorPlanRack[];
+  vlanPlans?: VlanPlanItem[];
+  ipLinkExts?: Record<string, IpLinkExtension>; // key: PhysicalLink.id
+  deviceLogins?: Record<string, DeviceLoginInfo>; // key: DeviceNode.id
+  consumables?: ConsumableItem[];
+}
