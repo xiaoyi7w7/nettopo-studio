@@ -7,7 +7,8 @@ import os
 import threading
 import time
 from http import HTTPStatus
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from socketserver import ThreadingMixIn
 from urllib.parse import urlparse
 
 STATIC_DIR = os.environ.get("NETTOPO_STATIC_DIR", "/opt/nettopo-studio")
@@ -16,6 +17,10 @@ PORT = int(os.environ.get("NETTOPO_PORT", "8080"))
 
 os.makedirs(DATA_DIR, exist_ok=True)
 _LOCK = threading.Lock()
+
+
+class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
 
 
 def _safe_id(raw_id: str) -> str:
@@ -71,9 +76,6 @@ def _delete_project(proj_id: str) -> bool:
 
 
 class NetTopoHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=STATIC_DIR, **kwargs)
-
     def _send_json(self, code: int, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
@@ -156,6 +158,7 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    os.chdir(STATIC_DIR)
     server = ThreadingHTTPServer(("0.0.0.0", PORT), NetTopoHandler)
     print(f"NetTopo Studio server listening on 0.0.0.0:{PORT}")
     server.serve_forever()
