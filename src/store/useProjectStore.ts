@@ -17,7 +17,13 @@ import {
   VlanPlanItem,
   ZoneGroup,
 } from '../types';
-import { createDefaultGlobalModels, createDemoProject, DEFAULT_SETTINGS } from '../core/defaults';
+import {
+  createDefaultGlobalModels,
+  createDemoProject,
+  DEFAULT_SETTINGS,
+  loadUserDefaultSettings,
+  saveUserDefaultSettings,
+} from '../core/defaults';
 import { estimateCableLength } from '../core/lengthEstimator';
 import { incrementPortName } from '../core/portGenerator';
 
@@ -45,7 +51,7 @@ interface ProjectStore {
   deleteProject: (projectId: string) => Promise<void>;
   importFullProject: (project: Project) => Promise<void>;
   updateProjectMeta: (name: string, description?: string) => void;
-  updateSettings: (settings: ProjectSettings) => void;
+  updateSettings: (settings: ProjectSettings, saveAsGlobalDefault?: boolean) => void;
   setRackHeight: (room: string, rack: string, uCount: number) => void;
 
   // 设备操作
@@ -212,7 +218,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
         zones: [],
         devices: [],
         edges: [],
-        settings: structuredClone(DEFAULT_SETTINGS),
+        settings: loadUserDefaultSettings(),
       };
       await db.projects.put(proj);
       set((state) => ({
@@ -265,7 +271,10 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
       commitProject((p) => ({ ...p, name, description }));
     },
 
-    updateSettings: (settings) => {
+    updateSettings: (settings, saveAsGlobalDefault = false) => {
+      if (saveAsGlobalDefault) {
+        saveUserDefaultSettings(settings);
+      }
       commitProject((p) => ({ ...p, settings }));
     },
 

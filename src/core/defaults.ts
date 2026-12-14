@@ -53,6 +53,12 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   ],
   exportColumns: DEFAULT_EXPORT_COLUMNS,
   cableLabelFormat: '{rack}-{uPos}-{shortName}-{port}',
+  zoneDefaults: {
+    color: '#3b82f6',
+    filled: true,
+    borderStyle: 'dashed',
+    fontSize: 15,
+  },
   portTemplates: [
     {
       id: 'tpl-h3c-s5130s-36s',
@@ -82,6 +88,34 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
     },
   ],
 };
+
+const USER_DEFAULT_SETTINGS_KEY = 'nettopo_user_default_settings_v1';
+
+export function loadUserDefaultSettings(): ProjectSettings {
+  try {
+    const raw = localStorage.getItem(USER_DEFAULT_SETTINGS_KEY);
+    if (!raw) return structuredClone(DEFAULT_SETTINGS);
+    const parsed = JSON.parse(raw) as Partial<ProjectSettings>;
+    return {
+      ...structuredClone(DEFAULT_SETTINGS),
+      ...parsed,
+      zoneDefaults: {
+        ...DEFAULT_SETTINGS.zoneDefaults!,
+        ...(parsed.zoneDefaults ?? {}),
+      },
+    };
+  } catch {
+    return structuredClone(DEFAULT_SETTINGS);
+  }
+}
+
+export function saveUserDefaultSettings(settings: ProjectSettings): void {
+  try {
+    localStorage.setItem(USER_DEFAULT_SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function createDefaultGlobalModels(): GlobalDeviceModel[] {
   const now = Date.now();

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Dropdown, Input, InputNumber, Modal, Popconfirm, Radio, Space, Switch, message } from 'antd';
+import { Button, Checkbox, Dropdown, Input, InputNumber, Modal, Popconfirm, Radio, Space, Switch, message } from 'antd';
 import {
   ApartmentOutlined,
   DeleteOutlined,
@@ -60,6 +60,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
   });
 
   const [legendModalOpen, setLegendModalOpen] = useState(false);
+  const [legendSaveDefault, setLegendSaveDefault] = useState(true);
+  const [zoneSaveDefault, setZoneSaveDefault] = useState(true);
   const [draftCables, setDraftCables] = useState<
     Array<{ name: string; color: string; dashed?: boolean }>
   >([]);
@@ -968,16 +970,28 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         onOk={() => {
           if (!currentProject) return;
           const cleaned = draftCables.filter((c) => c.name.trim());
-          updateSettings({
-            ...currentProject.settings,
-            cableTypes: cleaned,
-          });
+          updateSettings(
+            {
+              ...currentProject.settings,
+              cableTypes: cleaned,
+            },
+            legendSaveDefault
+          );
           setLegendModalOpen(false);
-          message.success('线缆图例已更新');
+          message.success(
+            legendSaveDefault ? '线缆图例已更新，并设为新建项目默认参数' : '线缆图例已更新'
+          );
         }}
         okText="保存图例"
       >
         <div className="space-y-2.5 text-xs pt-2">
+          <Checkbox
+            checked={legendSaveDefault}
+            onChange={(e) => setLegendSaveDefault(e.target.checked)}
+            className="text-xs text-slate-600"
+          >
+            同时设为新建项目的默认线缆图例
+          </Checkbox>
           {draftCables.map((ct, idx) => (
             <div
               key={idx}
@@ -1055,12 +1069,37 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
             borderStyle: zoneEditModal.borderStyle,
             fontSize: zoneEditModal.fontSize,
           });
+          if (zoneSaveDefault && currentProject) {
+            updateSettings(
+              {
+                ...currentProject.settings,
+                zoneDefaults: {
+                  color: zoneEditModal.color,
+                  filled: zoneEditModal.filled,
+                  borderStyle: zoneEditModal.borderStyle,
+                  fontSize: zoneEditModal.fontSize,
+                },
+              },
+              true
+            );
+          }
           setZoneEditModal((m) => ({ ...m, open: false }));
-          message.success('区域样式已更新');
+          message.success(
+            zoneSaveDefault
+              ? '区域样式已更新，并设为新建区域及新项目默认参数'
+              : '区域样式已更新'
+          );
         }}
         okText="保存样式"
       >
         <div className="space-y-3 text-xs pt-2">
+          <Checkbox
+            checked={zoneSaveDefault}
+            onChange={(e) => setZoneSaveDefault(e.target.checked)}
+            className="text-xs text-slate-600"
+          >
+            同时设为新建区域及新项目的默认边框样式
+          </Checkbox>
           <div>
             <div className="text-slate-500 mb-1">区域名称</div>
             <Input
@@ -1308,13 +1347,17 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                 className="px-3 py-1.5 hover:bg-blue-50 hover:text-blue-600 cursor-pointer"
                 onClick={() => {
                   setCtxMenu((m) => ({ ...m, visible: false }));
+                  const zd = currentProject?.settings.zoneDefaults;
                   const z = addZone({
                     name: `网络区域_${(currentProject?.zones.length ?? 0) + 1}`,
                     x: ctxMenu.canvasX - 150,
                     y: ctxMenu.canvasY - 100,
                     width: 360,
                     height: 240,
-                    color: 'rgba(230, 244, 255, 0.35)',
+                    color: zd?.color ?? '#3b82f6',
+                    filled: zd?.filled ?? true,
+                    borderStyle: zd?.borderStyle ?? 'dashed',
+                    fontSize: zd?.fontSize ?? 15,
                   });
                   setSelection({ kind: 'zone', id: z.id });
                 }}

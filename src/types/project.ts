@@ -43,6 +43,13 @@ export interface ExportColumnConfig {
   enabled: boolean;
 }
 
+export interface ZoneDefaults {
+  color: string;
+  filled: boolean;
+  borderStyle: 'dashed' | 'solid';
+  fontSize: number;
+}
+
 export interface ProjectSettings {
   portTypes: string[];
   cableTypes: CableTypeConfig[];
@@ -51,6 +58,7 @@ export interface ProjectSettings {
   cableLabelFormat: string; // e.g. '{rack}-{uPos}-{shortName}-{port}'
   portTemplates: PortTemplate[];
   rackHeights?: Record<string, number>; // key: `${room}::${rack}`, value: 总U数（默认42）
+  zoneDefaults?: ZoneDefaults;
 }
 
 export interface Project {

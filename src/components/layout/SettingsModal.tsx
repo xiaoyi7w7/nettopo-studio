@@ -13,6 +13,7 @@ export const SettingsModal: React.FC = () => {
 
   const [draft, setDraft] = useState<ProjectSettings | null>(null);
   const [portTypesText, setPortTypesText] = useState('');
+  const [saveAsDefault, setSaveAsDefault] = useState(true);
 
   useEffect(() => {
     if (open && currentProject) {
@@ -37,11 +38,16 @@ export const SettingsModal: React.FC = () => {
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean);
-    updateSettings({
-      ...draft,
-      portTypes: portTypes.length > 0 ? portTypes : draft.portTypes,
-    });
-    message.success('项目配置已保存');
+    updateSettings(
+      {
+        ...draft,
+        portTypes: portTypes.length > 0 ? portTypes : draft.portTypes,
+      },
+      saveAsDefault
+    );
+    message.success(
+      saveAsDefault ? '项目配置已保存，并设为新建项目默认参数' : '项目配置已保存'
+    );
     setOpen(false);
   };
 
@@ -53,6 +59,21 @@ export const SettingsModal: React.FC = () => {
       onCancel={() => setOpen(false)}
       onOk={handleSave}
       okText="保存配置"
+      footer={(_, { OkBtn, CancelBtn }) => (
+        <div className="flex items-center justify-between">
+          <Checkbox
+            checked={saveAsDefault}
+            onChange={(e) => setSaveAsDefault(e.target.checked)}
+            className="text-xs text-slate-600"
+          >
+            同时设为新建项目的默认参数
+          </Checkbox>
+          <Space>
+            <CancelBtn />
+            <OkBtn />
+          </Space>
+        </div>
+      )}
     >
       <Tabs
         size="small"

@@ -67,13 +67,17 @@ export const FloatingLeftBar: React.FC<FloatingLeftBarProps> = ({ canvasRef }) =
         <button
           className={btnClass}
           onClick={() => {
+            const zd = currentProject?.settings.zoneDefaults;
             const z = addZone({
               name: `网络区域_${(currentProject?.zones.length ?? 0) + 1}`,
               x: 120,
               y: 100,
               width: 380,
               height: 250,
-              color: 'rgba(230, 244, 255, 0.35)',
+              color: zd?.color ?? '#3b82f6',
+              filled: zd?.filled ?? true,
+              borderStyle: zd?.borderStyle ?? 'dashed',
+              fontSize: zd?.fontSize ?? 15,
             });
             setSelection({ kind: 'zone', id: z.id });
           }}
