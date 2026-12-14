@@ -4,6 +4,7 @@ import { validateTopology } from '../validator';
 import { estimateCableLength } from '../lengthEstimator';
 import { generatePortsFromTemplate, incrementPortName } from '../portGenerator';
 import { buildRackGroups, parseUPos } from '../rackParser';
+import { sha256Hex } from '../../utils/sha256';
 
 describe('NetTopo Core Engines', () => {
   it('validates demo project without port conflict errors', () => {
@@ -64,5 +65,12 @@ describe('NetTopo Core Engines', () => {
     const { racks: conflictRacks } = buildRackGroups(demo.devices);
     const conflictA01 = conflictRacks.find((r) => r.rack === 'A-01');
     expect(conflictA01?.conflictCount).toBeGreaterThan(0);
+  });
+
+  it('computes standard SHA-256 digest', () => {
+    // NIST 标准测试向量: sha256("abc")
+    expect(sha256Hex('abc')).toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+    );
   });
 });

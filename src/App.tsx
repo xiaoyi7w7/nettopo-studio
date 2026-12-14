@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ConfigProvider, message, Spin } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { useProjectStore } from './store/useProjectStore';
 import { useUIStore } from './store/useUIStore';
 import { TopToolbar } from './components/layout/TopToolbar';
+import { LoginGate, isAuthenticatedSession, clearAuthSession } from './components/auth/LoginGate';
 import { WorkflowBar } from './components/layout/WorkflowBar';
 import { FloatingLeftBar } from './components/layout/FloatingLeftBar';
 import { CanvasHandle, TopologyCanvas } from './components/canvas/TopologyCanvas';
@@ -25,6 +26,7 @@ import { DevicePoolDrawer } from './components/modals/DevicePoolDrawer';
 import { LinksTableDrawer } from './components/modals/LinksTableDrawer';
 
 export const App: React.FC = () => {
+  const [authed, setAuthed] = useState<boolean>(() => isAuthenticatedSession());
   const initStore = useProjectStore((s) => s.initStore);
   const loading = useProjectStore((s) => s.loading);
   const deleteDevicePermanently = useProjectStore((s) => s.deleteDevicePermanently);
@@ -36,8 +38,10 @@ export const App: React.FC = () => {
   const canvasRef = useRef<CanvasHandle | null>(null);
 
   useEffect(() => {
-    initStore();
-  }, [initStore]);
+    if (authed) {
+      initStore();
+    }
+  }, [authed, initStore]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -131,13 +135,20 @@ export const App: React.FC = () => {
         },
       }}
     >
-      {loading ? (
+      {!authed ? (
+        <LoginGate onSuccess={() => setAuthed(true)} />
+      ) : loading ? (
         <div className="w-screen h-screen flex items-center justify-center bg-slate-50">
           <Spin size="large" tip="正在加载本地拓扑工程..." />
         </div>
       ) : (
         <div className="w-screen h-screen flex flex-col overflow-hidden bg-white">
-          <TopToolbar />
+          <TopToolbar
+            onLock={() => {
+              clearAuthSession();
+              setAuthed(false);
+            }}
+          />
           <WorkflowBar />
           <div className="relative flex-1 overflow-hidden">{renderStepView()}</div>
 

@@ -3,6 +3,7 @@ import { Button, Dropdown, Input, message, Space, Tooltip } from 'antd';
 import {
   FileExcelOutlined,
   FolderOpenOutlined,
+  LockOutlined,
   SaveOutlined,
   SettingOutlined,
   UploadOutlined,
@@ -12,7 +13,11 @@ import { useUIStore } from '../../store/useUIStore';
 import { exportFullDesignWorkbook, exportWiringWorkbook } from '../../io/excelExport';
 import { exportProjectJson, parseProjectJsonFile } from '../../io/projectFile';
 
-export const TopToolbar: React.FC = () => {
+interface TopToolbarProps {
+  onLock?: () => void;
+}
+
+export const TopToolbar: React.FC<TopToolbarProps> = ({ onLock }) => {
   const currentProject = useProjectStore((s) => s.currentProject);
   const updateProjectMeta = useProjectStore((s) => s.updateProjectMeta);
   const importFullProject = useProjectStore((s) => s.importFullProject);
@@ -168,6 +173,12 @@ export const TopToolbar: React.FC = () => {
             导出 Excel
           </Button>
         </Dropdown>
+
+        {onLock && (
+          <Tooltip title="退出锁定">
+            <Button size="small" icon={<LockOutlined />} onClick={onLock} />
+          </Tooltip>
+        )}
       </Space>
 
       <input
