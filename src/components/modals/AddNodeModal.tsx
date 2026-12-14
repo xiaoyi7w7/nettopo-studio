@@ -32,7 +32,6 @@ const CATEGORY_LIST: DeviceCategory[] = [
   'ztna',
   'isp_cloud',
   'ips',
-  'slb',
   'antiddos',
   'ssl_offload',
   'waf',
