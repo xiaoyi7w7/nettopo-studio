@@ -66,6 +66,65 @@ function formatCableLabel(
     .replace(/\{port\}/g, port || '-');
 }
 
+function writeRackLayoutSheet(
+  wsRack: ExcelJS.Worksheet,
+  project: Project
+) {
+  const { racks } = buildRackGroups(project.devices, project.settings.rackHeights);
+  wsRack.getRow(1).height = 24;
+
+  racks.forEach((rack, rIdx) => {
+    const baseCol = rIdx * 6 + 1; // 每个机柜 5 列 + 1 空列分隔
+    const headers = ['U', `${rack.room} ${rack.rack}`, '设备高度', '开始U位', '结束U位'];
+    headers.forEach((h, offset) => {
+      const c = wsRack.getCell(1, baseCol + offset);
+      c.value = h;
+      styleHeaderCell(c, offset === 1 ? 'FF1E3A8A' : 'FF334155');
+    });
+
+    for (let u = rack.totalU; u >= 1; u--) {
+      const rowNum = rack.totalU - u + 2;
+      wsRack.getRow(rowNum).height = 19;
+      const uCell = wsRack.getCell(rowNum, baseCol);
+      uCell.value = u;
+      styleDataCell(uCell, true);
+      for (let offset = 1; offset <= 4; offset++) {
+        styleDataCell(wsRack.getCell(rowNum, baseCol + offset), offset !== 1);
+      }
+    }
+
+    for (const item of rack.items) {
+      const { device, parsed } = item;
+      const clampedEnd = Math.min(parsed.endU, rack.totalU);
+      const clampedStart = Math.max(parsed.startU, 1);
+      const topRow = rack.totalU - clampedEnd + 2;
+      const bottomRow = rack.totalU - clampedStart + 2;
+
+      const nameCell = wsRack.getCell(topRow, baseCol + 1);
+      nameCell.value = device.name;
+      nameCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+      nameCell.font = { size: 10, bold: true, name: '微软雅黑', color: { argb: 'FF0F172A' } };
+
+      wsRack.getCell(topRow, baseCol + 2).value = parsed.heightU;
+      wsRack.getCell(topRow, baseCol + 3).value = parsed.startU;
+      wsRack.getCell(topRow, baseCol + 4).value = parsed.endU;
+
+      if (bottomRow > topRow) {
+        for (let offset = 1; offset <= 4; offset++) {
+          wsRack.mergeCells(topRow, baseCol + offset, bottomRow, baseCol + offset);
+        }
+      }
+    }
+
+    wsRack.getColumn(baseCol).width = 5;
+    wsRack.getColumn(baseCol + 1).width = 32;
+    wsRack.getColumn(baseCol + 2).width = 9;
+    wsRack.getColumn(baseCol + 3).width = 9;
+    wsRack.getColumn(baseCol + 4).width = 9;
+    wsRack.getColumn(baseCol + 5).width = 3;
+  });
+}
+
 export async function exportWiringWorkbook(project: Project) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'NetTopo Studio';
@@ -407,69 +466,7 @@ export async function exportWiringWorkbook(project: Project) {
     const wsRack = wb.addWorksheet('5、设备上架表', {
       views: [{ state: 'frozen', ySplit: 1 }],
     });
-    wsRack.getRow(1).height = 24;
-
-    racks.forEach((rack, rIdx) => {
-      const baseCol = rIdx * 7 + 1; // 每个机柜 6 列 + 1 空列分隔
-      const headers = [
-        'U',
-        `${rack.room} ${rack.rack}`,
-        'SN',
-        '设备高度',
-        '结束U位',
-        '开始U位',
-      ];
-      headers.forEach((h, offset) => {
-        const c = wsRack.getCell(1, baseCol + offset);
-        c.value = h;
-        styleHeaderCell(c, offset === 1 ? 'FF1E3A8A' : 'FF334155');
-      });
-
-      // 绘制 U 位行（从 totalU 到 1U）
-      for (let u = rack.totalU; u >= 1; u--) {
-        const rowNum = rack.totalU - u + 2;
-        wsRack.getRow(rowNum).height = 19;
-        const uCell = wsRack.getCell(rowNum, baseCol);
-        uCell.value = u;
-        styleDataCell(uCell, true);
-        for (let offset = 1; offset <= 5; offset++) {
-          styleDataCell(wsRack.getCell(rowNum, baseCol + offset), offset !== 1);
-        }
-      }
-
-      // 填充上架设备并合并多 U 单元格
-      for (const item of rack.items) {
-        const { device, parsed } = item;
-        const clampedEnd = Math.min(parsed.endU, rack.totalU);
-        const clampedStart = Math.max(parsed.startU, 1);
-        const topRow = rack.totalU - clampedEnd + 2;
-        const bottomRow = rack.totalU - clampedStart + 2;
-
-        const nameCell = wsRack.getCell(topRow, baseCol + 1);
-        nameCell.value = device.name;
-        nameCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
-        nameCell.font = { size: 10, bold: true, name: '微软雅黑', color: { argb: 'FF0F172A' } };
-
-        wsRack.getCell(topRow, baseCol + 2).value = device.asset?.serialNumber ?? '';
-        wsRack.getCell(topRow, baseCol + 3).value = parsed.heightU;
-        wsRack.getCell(topRow, baseCol + 4).value = parsed.endU;
-        wsRack.getCell(topRow, baseCol + 5).value = parsed.startU;
-
-        if (bottomRow > topRow) {
-          for (let offset = 1; offset <= 5; offset++) {
-            wsRack.mergeCells(topRow, baseCol + offset, bottomRow, baseCol + offset);
-          }
-        }
-      }
-
-      wsRack.getColumn(baseCol).width = 5;
-      wsRack.getColumn(baseCol + 1).width = 32;
-      wsRack.getColumn(baseCol + 2).width = 20;
-      wsRack.getColumn(baseCol + 3).width = 9;
-      wsRack.getColumn(baseCol + 4).width = 9;
-      wsRack.getColumn(baseCol + 5).width = 9;
-      wsRack.getColumn(baseCol + 6).width = 3;
-    });
+    writeRackLayoutSheet(wsRack, project);
   }
 
   const buffer = await wb.xlsx.writeBuffer();
@@ -563,51 +560,8 @@ export async function exportFullDesignWorkbook(
   [14, 10, 12, 14, 10].forEach((w, i) => (wsFloor.getColumn(i + 1).width = w));
 
   // 4、设备上架表
-  const { racks } = buildRackGroups(project.devices, project.settings.rackHeights);
   const wsRack = wb.addWorksheet('4、设备上架表', { views: [{ state: 'frozen', ySplit: 1 }] });
-  racks.forEach((rack, rIdx) => {
-    const baseCol = rIdx * 7 + 1;
-    ['U', `${rack.room} ${rack.rack}`, 'SN', '设备高度', '结束U位', '开始U位'].forEach(
-      (h, offset) => {
-        const c = wsRack.getCell(1, baseCol + offset);
-        c.value = h;
-        styleHeaderCell(c, offset === 1 ? 'FF1E3A8A' : 'FF334155');
-      }
-    );
-    for (let u = rack.totalU; u >= 1; u--) {
-      const rowNum = rack.totalU - u + 2;
-      const uCell = wsRack.getCell(rowNum, baseCol);
-      uCell.value = u;
-      styleDataCell(uCell, true);
-      for (let offset = 1; offset <= 5; offset++) {
-        styleDataCell(wsRack.getCell(rowNum, baseCol + offset), offset !== 1);
-      }
-    }
-    for (const item of rack.items) {
-      const { device, parsed } = item;
-      const topRow = rack.totalU - Math.min(parsed.endU, rack.totalU) + 2;
-      const bottomRow = rack.totalU - Math.max(parsed.startU, 1) + 2;
-      const nameCell = wsRack.getCell(topRow, baseCol + 1);
-      nameCell.value = device.name;
-      nameCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
-      wsRack.getCell(topRow, baseCol + 2).value = device.asset?.serialNumber ?? '';
-      wsRack.getCell(topRow, baseCol + 3).value = parsed.heightU;
-      wsRack.getCell(topRow, baseCol + 4).value = parsed.endU;
-      wsRack.getCell(topRow, baseCol + 5).value = parsed.startU;
-      if (bottomRow > topRow) {
-        for (let offset = 1; offset <= 5; offset++) {
-          wsRack.mergeCells(topRow, baseCol + offset, bottomRow, baseCol + offset);
-        }
-      }
-    }
-    wsRack.getColumn(baseCol).width = 5;
-    wsRack.getColumn(baseCol + 1).width = 32;
-    wsRack.getColumn(baseCol + 2).width = 20;
-    wsRack.getColumn(baseCol + 3).width = 9;
-    wsRack.getColumn(baseCol + 4).width = 9;
-    wsRack.getColumn(baseCol + 5).width = 9;
-    wsRack.getColumn(baseCol + 6).width = 3;
-  });
+  writeRackLayoutSheet(wsRack, project);
 
   // 5、VLAN规划
   const wsVlan = wb.addWorksheet('5、VLAN规划', { views: [{ state: 'frozen', ySplit: 1 }] });
