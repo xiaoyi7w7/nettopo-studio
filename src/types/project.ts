@@ -18,6 +18,9 @@ export interface ZoneGroup {
   width: number;
   height: number;
   color: string;
+  filled?: boolean;                   // true=实心淡色填充，false=空心透明底
+  borderStyle?: 'dashed' | 'solid';   // 虚线 / 实线
+  fontSize?: number;                  // 标题字体大小（默认 15）
 }
 
 export interface CableTypeConfig {

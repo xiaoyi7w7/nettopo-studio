@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Dropdown, Input, Modal, Popconfirm, Space, Switch, message } from 'antd';
+import { Button, Dropdown, Input, InputNumber, Modal, Popconfirm, Radio, Space, Switch, message } from 'antd';
 import {
   ApartmentOutlined,
   DeleteOutlined,
@@ -63,6 +63,23 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
   const [draftCables, setDraftCables] = useState<
     Array<{ name: string; color: string; dashed?: boolean }>
   >([]);
+  const [zoneEditModal, setZoneEditModal] = useState<{
+    open: boolean;
+    id: string;
+    name: string;
+    color: string;
+    filled: boolean;
+    borderStyle: 'dashed' | 'solid';
+    fontSize: number;
+  }>({
+    open: false,
+    id: '',
+    name: '',
+    color: '#3b82f6',
+    filled: true,
+    borderStyle: 'dashed',
+    fontSize: 15,
+  });
 
   const currentProject = useProjectStore((s) => s.currentProject);
   const updateSettings = useProjectStore((s) => s.updateSettings);
@@ -201,11 +218,25 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
       }
     });
 
-    // 双击设备 -> 打开 EVE-NG 编辑节点弹窗
+    // 双击设备 -> 打开 EVE-NG 编辑节点弹窗；双击区域框 -> 打开编辑区域样式弹窗
     graph.on('node:dblclick', ({ node }) => {
       const data = node.getData() as { kind: 'device' | 'zone'; id: string } | undefined;
       if (data?.kind === 'device') {
         openAddNodeModal({ mode: 'edit', editDeviceId: data.id });
+      } else if (data?.kind === 'zone') {
+        const z = useProjectStore.getState().currentProject?.zones.find((item) => item.id === data.id);
+        if (z) {
+          const hex = z.color?.startsWith('#') ? z.color : '#3b82f6';
+          setZoneEditModal({
+            open: true,
+            id: z.id,
+            name: z.name,
+            color: hex,
+            filled: z.filled !== false,
+            borderStyle: z.borderStyle ?? 'dashed',
+            fontSize: z.fontSize ?? 15,
+          });
+        }
       }
     });
 
@@ -416,6 +447,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
       // 1. 区域框
       for (const zone of currentProject.zones) {
         const isSelected = selection.kind === 'zone' && selection.id === zone.id;
+        const isHex = zone.color?.startsWith('#');
+        const baseHex = isHex ? zone.color : '#3b82f6';
+        const isFilled = zone.filled !== false;
+        const fillColor = !isFilled
+          ? 'transparent'
+          : isHex
+          ? `${baseHex}1a`
+          : zone.color || 'rgba(239, 246, 255, 0.5)';
+        const isDashed = (zone.borderStyle ?? 'dashed') === 'dashed';
+
         cells.push(
           graph.createNode({
             id: `zone-${zone.id}`,
@@ -428,11 +469,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
             data: { kind: 'zone', id: zone.id },
             attrs: {
               body: {
-                fill: zone.color || 'rgba(230, 244, 255, 0.35)',
-                stroke: isSelected ? '#1677ff' : '#69b1ff',
-                strokeWidth: isSelected ? 2.5 : 1.5,
+                fill: fillColor,
+                stroke: isSelected ? '#1677ff' : baseHex,
+                strokeWidth: isSelected ? 2.5 : 1.8,
+                strokeDasharray: isDashed ? '6 4' : undefined,
               },
-              label: { text: zone.name },
+              label: {
+                text: zone.name,
+                fontSize: zone.fontSize ?? 15,
+                fill: baseHex,
+              },
             },
           })
         );
@@ -983,6 +1029,104 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         </div>
       </Modal>
 
+      {/* 编辑网络区域样式弹窗 */}
+      <Modal
+        title="编辑网络区域样式"
+        open={zoneEditModal.open}
+        width={440}
+        onCancel={() => setZoneEditModal((m) => ({ ...m, open: false }))}
+        onOk={() => {
+          updateZone(zoneEditModal.id, {
+            name: zoneEditModal.name.trim() || '网络区域',
+            color: zoneEditModal.color,
+            filled: zoneEditModal.filled,
+            borderStyle: zoneEditModal.borderStyle,
+            fontSize: zoneEditModal.fontSize,
+          });
+          setZoneEditModal((m) => ({ ...m, open: false }));
+          message.success('区域样式已更新');
+        }}
+        okText="保存样式"
+      >
+        <div className="space-y-3 text-xs pt-2">
+          <div>
+            <div className="text-slate-500 mb-1">区域名称</div>
+            <Input
+              value={zoneEditModal.name}
+              onChange={(e) => setZoneEditModal((m) => ({ ...m, name: e.target.value }))}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="text-slate-500 mb-1">填充方式</div>
+              <Radio.Group
+                size="small"
+                value={zoneEditModal.filled}
+                onChange={(e) => setZoneEditModal((m) => ({ ...m, filled: e.target.value }))}
+              >
+                <Radio.Button value={true}>实心底色</Radio.Button>
+                <Radio.Button value={false}>空心透明</Radio.Button>
+              </Radio.Group>
+            </div>
+            <div>
+              <div className="text-slate-500 mb-1">边框线型</div>
+              <Radio.Group
+                size="small"
+                value={zoneEditModal.borderStyle}
+                onChange={(e) =>
+                  setZoneEditModal((m) => ({ ...m, borderStyle: e.target.value }))
+                }
+              >
+                <Radio.Button value="dashed">虚线</Radio.Button>
+                <Radio.Button value="solid">实线</Radio.Button>
+              </Radio.Group>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="text-slate-500 mb-1">区域主题颜色</div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={zoneEditModal.color}
+                  onChange={(e) => setZoneEditModal((m) => ({ ...m, color: e.target.value }))}
+                  className="w-9 h-7 p-0 border border-slate-300 rounded cursor-pointer bg-white"
+                />
+                <Space size={4}>
+                  {['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#475569'].map(
+                    (preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setZoneEditModal((m) => ({ ...m, color: preset }))}
+                        style={{ backgroundColor: preset }}
+                        className="w-4 h-4 rounded-full border border-white shadow cursor-pointer"
+                      />
+                    )
+                  )}
+                </Space>
+              </div>
+            </div>
+
+            <div>
+              <div className="text-slate-500 mb-1">标题字体大小 (px)</div>
+              <InputNumber
+                size="small"
+                className="w-full"
+                min={10}
+                max={32}
+                value={zoneEditModal.fontSize}
+                onChange={(v) =>
+                  setZoneEditModal((m) => ({ ...m, fontSize: v || 15 }))
+                }
+              />
+            </div>
+          </div>
+        </div>
+      </Modal>
+
       {/* 右键上下文菜单 (EVE-NG Context Menu) */}
       {ctxMenu.visible && (
         <div
@@ -1095,17 +1239,41 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
 
           {ctxMenu.target.kind === 'zone' && (() => {
             const zoneId = ctxMenu.target.id;
+            const z = currentProject?.zones.find((item) => item.id === zoneId);
             return (
-              <div
-                className="px-3 py-1.5 hover:bg-red-50 text-red-600 cursor-pointer"
-                onClick={() => {
-                  setCtxMenu((m) => ({ ...m, visible: false }));
-                  deleteZone(zoneId);
-                  setSelection({ kind: 'none' });
-                }}
-              >
-                🗑️ 删除区域框
-              </div>
+              <>
+                <div
+                  className="px-3 py-1.5 hover:bg-blue-50 hover:text-blue-600 cursor-pointer"
+                  onClick={() => {
+                    setCtxMenu((m) => ({ ...m, visible: false }));
+                    if (z) {
+                      const hex = z.color?.startsWith('#') ? z.color : '#3b82f6';
+                      setZoneEditModal({
+                        open: true,
+                        id: z.id,
+                        name: z.name,
+                        color: hex,
+                        filled: z.filled !== false,
+                        borderStyle: z.borderStyle ?? 'dashed',
+                        fontSize: z.fontSize ?? 15,
+                      });
+                    }
+                  }}
+                >
+                  ✏️ 编辑区域样式
+                </div>
+                <div className="my-1 border-t border-slate-100" />
+                <div
+                  className="px-3 py-1.5 hover:bg-red-50 text-red-600 cursor-pointer"
+                  onClick={() => {
+                    setCtxMenu((m) => ({ ...m, visible: false }));
+                    deleteZone(zoneId);
+                    setSelection({ kind: 'none' });
+                  }}
+                >
+                  🗑️ 删除区域框
+                </div>
+              </>
             );
           })()}
 
