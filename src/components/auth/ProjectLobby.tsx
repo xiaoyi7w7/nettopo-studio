@@ -272,13 +272,15 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLogout }) => {
             </Button>
           )}
           {canViewOnline && (
-            <Button icon={<HistoryOutlined />} onClick={() => setLogModal({ open: true })}>
-              全部操作日志
-            </Button>
+            <>
+              <Button icon={<HistoryOutlined />} onClick={() => setLogModal({ open: true })}>
+                全部操作日志
+              </Button>
+              <Button icon={<DatabaseOutlined />} onClick={() => setModelLibraryOpen(true)}>
+                设备型号库
+              </Button>
+            </>
           )}
-          <Button icon={<DatabaseOutlined />} onClick={() => setModelLibraryOpen(true)}>
-            设备型号库
-          </Button>
           <Button icon={<UploadOutlined />} onClick={() => jsonInputRef.current?.click()}>
             导入工程
           </Button>
