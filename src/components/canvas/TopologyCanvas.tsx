@@ -292,9 +292,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         enabled: false,
       },
       interacting: (cellView) => {
-        const cell = cellView.cell;
+        const cell = cellView?.cell;
         if (
-          cell.isNode() &&
+          cell?.isNode() &&
           (cell.shape === 'net-annotation-line' || cell.shape === 'net-annotation-text') &&
           useUIStore.getState().canvasLayers.lockAnnotations
         ) {

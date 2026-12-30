@@ -16,7 +16,9 @@ import {
 } from '@ant-design/icons';
 import { useUIStore } from '../../store/useUIStore';
 import { useProjectStore } from '../../store/useProjectStore';
-import { AnnotationArrow, AnnotationKind, AnnotationLayer } from '../../types';
+import { AnnotationArrow, AnnotationKind, AnnotationLayer, CanvasAnnotation } from '../../types';
+
+const EMPTY_ANNOTATIONS: CanvasAnnotation[] = [];
 
 const PRESET_COLORS = [
   { hex: '#ef4444', name: '警示红' },
@@ -39,7 +41,8 @@ export const AnnotationToolbar: React.FC = () => {
   const selection = useUIStore((s) => s.selection);
   const setSelection = useUIStore((s) => s.setSelection);
 
-  const annotations = useProjectStore((s) => s.currentProject?.annotations ?? []);
+  const rawAnnotations = useProjectStore((s) => s.currentProject?.annotations);
+  const annotations = rawAnnotations ?? EMPTY_ANNOTATIONS;
   const updateAnnotation = useProjectStore((s) => s.updateAnnotation);
   const clearAnnotations = useProjectStore((s) => s.clearAnnotations);
 
