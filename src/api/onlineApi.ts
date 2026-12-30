@@ -1,4 +1,4 @@
-import { GlobalDeviceModel, Project } from '../types';
+import { ExternalIconPack, GlobalDeviceModel, Project } from '../types';
 
 export interface AuthUser {
   username: string;
@@ -191,6 +191,34 @@ export async function apiBatchSyncDeviceModels(
 
 export async function apiDeleteDeviceModel(id: string): Promise<void> {
   const res = await fetch(`/api/device-models/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  await parseJsonOrThrow(res);
+}
+
+// ===== 云端共享外挂图标库 API =====
+export async function apiFetchCustomIconPacks(): Promise<ExternalIconPack[]> {
+  const res = await fetch('/api/icon-packs', { headers: authHeaders() });
+  const data = await parseJsonOrThrow(res);
+  return data.packs ?? [];
+}
+
+export async function apiUploadCustomIconPack(
+  name: string,
+  icons: Array<{ name: string; dataUrl: string }>
+): Promise<ExternalIconPack> {
+  const res = await fetch('/api/icon-packs', {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ name, icons }),
+  });
+  const data = await parseJsonOrThrow(res);
+  return data.pack;
+}
+
+export async function apiDeleteCustomIconPack(id: string): Promise<void> {
+  const res = await fetch(`/api/icon-packs/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: authHeaders(),
   });

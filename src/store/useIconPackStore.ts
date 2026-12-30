@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 import JSZip from 'jszip';
 import { db } from './db';
-import { ExternalIconItem, ExternalIconPack } from '../types';
+import { ExternalIconPack } from '../types';
+import {
+  apiDeleteCustomIconPack,
+  apiFetchCustomIconPacks,
+  apiUploadCustomIconPack,
+} from '../api/onlineApi';
 
 const IMAGE_EXT_RE = /\.(png|svg|jpg|jpeg|webp)$/i;
 
@@ -27,12 +32,50 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+/** 对超大位图做轻量缩放（最长边 <= 256px），加速云端同步并节省带宽；SVG 原样保留 */
+async function compressImageBlobToDataUrl(blob: Blob, mime: string): Promise<string> {
+  const rawUrl = await blobToDataUrl(blob);
+  if (mime === 'image/svg+xml') return rawUrl;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxSide = 256;
+      const { naturalWidth: w, naturalHeight: h } = img;
+      if (!w || !h || Math.max(w, h) <= maxSide) {
+        resolve(rawUrl);
+        return;
+      }
+      const scale = maxSide / Math.max(w, h);
+      const nw = Math.max(1, Math.round(w * scale));
+      const nh = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = nw;
+      canvas.height = nh;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(rawUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, nw, nh);
+      try {
+        const outMime = mime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+        resolve(canvas.toDataURL(outMime, 0.9));
+      } catch {
+        resolve(rawUrl);
+      }
+    };
+    img.onerror = () => resolve(rawUrl);
+    img.src = rawUrl;
+  });
+}
+
 interface IconPackStore {
   builtinPacks: ExternalIconPack[];
   customPacks: ExternalIconPack[];
-  loaded: boolean;
+  builtinLoaded: boolean;
   loading: boolean;
-  loadPacks: () => Promise<void>;
+  loadPacks: (forceRefreshCloud?: boolean) => Promise<void>;
   importIconPack: (packName: string, files: File[]) => Promise<ExternalIconPack>;
   deleteCustomPack: (packId: string) => Promise<void>;
 }
@@ -40,23 +83,65 @@ interface IconPackStore {
 export const useIconPackStore = create<IconPackStore>((set, get) => ({
   builtinPacks: [],
   customPacks: [],
-  loaded: false,
+  builtinLoaded: false,
   loading: false,
 
-  loadPacks: async () => {
-    if (get().loaded || get().loading) return;
+  loadPacks: async (forceRefreshCloud = false) => {
+    if (get().loading) return;
+    if (get().builtinLoaded && !forceRefreshCloud) return;
     set({ loading: true });
     try {
-      const [manifestRes, customList] = await Promise.all([
-        fetch('/icon-packs/manifest.json')
-          .then((r) => (r.ok ? r.json() : { packs: [] }))
-          .catch(() => ({ packs: [] })),
-        db.customIconPacks.orderBy('createdAt').reverse().toArray().catch(() => []),
+      const needBuiltin = !get().builtinLoaded;
+      const [builtinPacks, cloudPacks] = await Promise.all([
+        needBuiltin
+          ? fetch('/icon-packs/manifest.json')
+              .then((r) => (r.ok ? r.json() : { packs: [] }))
+              .then((d) => (Array.isArray(d?.packs) ? (d.packs as ExternalIconPack[]) : []))
+              .catch(() => [] as ExternalIconPack[])
+          : Promise.resolve(get().builtinPacks),
+        apiFetchCustomIconPacks().catch(() => null),
       ]);
-      const builtinPacks: ExternalIconPack[] = Array.isArray(manifestRes?.packs)
-        ? manifestRes.packs
-        : [];
-      set({ builtinPacks, customPacks: customList, loaded: true, loading: false });
+
+      let finalCustomPacks: ExternalIconPack[];
+      if (cloudPacks !== null) {
+        finalCustomPacks = cloudPacks;
+        // 兼容迁移：若当前浏览器 IndexedDB 存在旧版纯本地图库，自动上传至云端共享并清理本地旧记录
+        try {
+          const legacyLocal = await db.customIconPacks.toArray();
+          if (legacyLocal.length > 0) {
+            const uploaded: ExternalIconPack[] = [];
+            for (const oldPack of legacyLocal) {
+              const validIcons = (oldPack.icons ?? [])
+                .filter((ic) => ic.url.startsWith('data:'))
+                .map((ic) => ({ name: ic.name, dataUrl: ic.url }));
+              if (validIcons.length > 0) {
+                const synced = await apiUploadCustomIconPack(oldPack.name, validIcons);
+                uploaded.push(synced);
+              }
+              await db.customIconPacks.delete(oldPack.id);
+            }
+            if (uploaded.length > 0) {
+              finalCustomPacks = [...uploaded, ...finalCustomPacks];
+            }
+          }
+        } catch {
+          // ignore legacy migration error
+        }
+      } else {
+        // 离线兜底读取本地
+        finalCustomPacks = await db.customIconPacks
+          .orderBy('createdAt')
+          .reverse()
+          .toArray()
+          .catch(() => []);
+      }
+
+      set({
+        builtinPacks,
+        customPacks: finalCustomPacks,
+        builtinLoaded: true,
+        loading: false,
+      });
     } catch {
       set({ loading: false });
     }
@@ -64,9 +149,7 @@ export const useIconPackStore = create<IconPackStore>((set, get) => ({
 
   importIconPack: async (packName: string, files: File[]) => {
     const cleanPackName = packName.trim() || `自定义外挂库_${new Date().toLocaleDateString()}`;
-    const packId = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const icons: ExternalIconItem[] = [];
-    let idx = 0;
+    const prepared: Array<{ name: string; dataUrl: string }> = [];
 
     for (const file of files) {
       if (file.name.toLowerCase().endsWith('.zip')) {
@@ -76,46 +159,31 @@ export const useIconPackStore = create<IconPackStore>((set, get) => ({
         );
         entries.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
         for (const entry of entries) {
-          idx += 1;
+          const mime = mimeFromName(entry.name);
           const rawBlob = await entry.async('blob');
-          const typedBlob = new Blob([rawBlob], { type: mimeFromName(entry.name) });
-          const dataUrl = await blobToDataUrl(typedBlob);
-          icons.push({
-            id: `${packId}-${idx}`,
-            name: stripExt(entry.name),
-            url: dataUrl,
-          });
+          const typedBlob = new Blob([rawBlob], { type: mime });
+          const dataUrl = await compressImageBlobToDataUrl(typedBlob, mime);
+          prepared.push({ name: stripExt(entry.name), dataUrl });
         }
       } else if (IMAGE_EXT_RE.test(file.name)) {
-        idx += 1;
-        const dataUrl = await blobToDataUrl(file);
-        icons.push({
-          id: `${packId}-${idx}`,
-          name: stripExt(file.name),
-          url: dataUrl,
-        });
+        const mime = file.type || mimeFromName(file.name);
+        const dataUrl = await compressImageBlobToDataUrl(file, mime);
+        prepared.push({ name: stripExt(file.name), dataUrl });
       }
     }
 
-    if (icons.length === 0) {
+    if (prepared.length === 0) {
       throw new Error('未在所选文件中找到支持的图标（支持 .zip 图标包及 .png/.svg/.jpg/.webp）');
     }
 
-    const pack: ExternalIconPack = {
-      id: packId,
-      name: cleanPackName,
-      source: 'custom',
-      createdAt: Date.now(),
-      icons,
-    };
-
-    await db.customIconPacks.put(pack);
-    set((s) => ({ customPacks: [pack, ...s.customPacks] }));
-    return pack;
+    // 上传至云服务器，全员共享使用
+    const uploadedPack = await apiUploadCustomIconPack(cleanPackName, prepared);
+    set((s) => ({ customPacks: [uploadedPack, ...s.customPacks] }));
+    return uploadedPack;
   },
 
   deleteCustomPack: async (packId: string) => {
-    await db.customIconPacks.delete(packId);
+    await apiDeleteCustomIconPack(packId);
     set((s) => ({ customPacks: s.customPacks.filter((p) => p.id !== packId) }));
   },
 }));

@@ -23,6 +23,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
+  ReloadOutlined,
   RollbackOutlined,
   SaveOutlined,
   SearchOutlined,
@@ -31,6 +32,7 @@ import {
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
 import { useIconPackStore } from '../../store/useIconPackStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { getDeviceCategoryMeta } from '../../core/defaults';
 import { BuiltInDeviceCategory, DeviceCategory, DevicePort } from '../../types';
 import { getDeviceSvgDataUri } from '../icons/deviceSvgs';
@@ -68,6 +70,7 @@ export const AddNodeModal: React.FC = () => {
   const deletePhysicalLink = useProjectStore((s) => s.deletePhysicalLink);
   const saveDeviceModel = useProjectStore((s) => s.saveDeviceModel);
 
+  const authUser = useAuthStore((s) => s.user);
   const builtinPacks = useIconPackStore((s) => s.builtinPacks);
   const customPacks = useIconPackStore((s) => s.customPacks);
   const packsLoading = useIconPackStore((s) => s.loading);
@@ -105,7 +108,7 @@ export const AddNodeModal: React.FC = () => {
 
   useEffect(() => {
     if (!modalState.open || !currentProject) return;
-    loadPacks();
+    loadPacks(true);
     setIconSearch('');
     if (modalState.mode === 'edit' && modalState.editDeviceId) {
       const dev = currentProject.devices.find((d) => d.id === modalState.editDeviceId);
@@ -266,7 +269,9 @@ export const AddNodeModal: React.FC = () => {
       setImportPackOpen(false);
       setImportPackName('');
       setImportPackFiles([]);
-      message.success(`已成功导入外挂图标库「${pack.name}」（共 ${pack.icons.length} 个图标）`);
+      message.success(
+        `已成功导入外挂图标库「${pack.name}」（共 ${pack.icons.length} 个图标），已同步云端全员共享`
+      );
     } catch (err) {
       message.error((err as Error).message);
     } finally {
@@ -395,25 +400,36 @@ export const AddNodeModal: React.FC = () => {
                   <div className="flex items-center gap-2 flex-wrap">
                     <Select
                       size="small"
-                      className="flex-1 min-w-[230px]"
+                      className="flex-1 min-w-[210px]"
                       loading={packsLoading}
                       value={activePack?.id}
                       onChange={(v) => setActivePackId(v)}
                       placeholder="选择外挂图标库..."
                       options={allPacks.map((p) => ({
                         value: p.id,
-                        label: `${p.source === 'custom' ? '[自导] ' : ''}${p.name} (${p.icons.length})`,
+                        label:
+                          p.source === 'custom'
+                            ? `[云端共享${p.uploadedBy ? ` · ${p.uploadedBy}` : ''}] ${p.name} (${p.icons.length})`
+                            : `${p.name} (${p.icons.length})`,
                       }))}
                     />
                     <Input
                       size="small"
                       allowClear
-                      className="w-40"
+                      className="w-36"
                       prefix={<SearchOutlined className="text-slate-400" />}
                       placeholder="搜索图标名称..."
                       value={iconSearch}
                       onChange={(e) => setIconSearch(e.target.value)}
                     />
+                    <Tooltip title="刷新云端外挂图标库">
+                      <Button
+                        size="small"
+                        icon={<ReloadOutlined />}
+                        loading={packsLoading}
+                        onClick={() => loadPacks(true)}
+                      />
+                    </Tooltip>
                     <Button
                       size="small"
                       type="primary"
@@ -423,18 +439,29 @@ export const AddNodeModal: React.FC = () => {
                     >
                       导入外挂库
                     </Button>
-                    {activePack?.source === 'custom' && (
-                      <Popconfirm
-                        title={`确认删除自定义外挂库「${activePack.name}」？`}
-                        onConfirm={async () => {
-                          await deleteCustomPack(activePack.id);
-                          setActivePackId(builtinPacks[0]?.id ?? '');
-                          message.success('已删除自定义外挂图标库');
-                        }}
-                      >
-                        <Button size="small" danger icon={<DeleteOutlined />} title="删除该自导外挂库" />
-                      </Popconfirm>
-                    )}
+                    {activePack?.source === 'custom' &&
+                      (authUser?.role === 'admin' ||
+                        activePack.uploadedBy === authUser?.username) && (
+                        <Popconfirm
+                          title={`确认删除云端外挂库「${activePack.name}」？（所有成员将同步移除）`}
+                          onConfirm={async () => {
+                            try {
+                              await deleteCustomPack(activePack.id);
+                              setActivePackId(builtinPacks[0]?.id ?? '');
+                              message.success('已删除云端外挂图标库');
+                            } catch (err) {
+                              message.error((err as Error).message);
+                            }
+                          }}
+                        >
+                          <Button
+                            size="small"
+                            danger
+                            icon={<DeleteOutlined />}
+                            title="删除该云端外挂库"
+                          />
+                        </Popconfirm>
+                      )}
                   </div>
 
                   <div className="h-44 overflow-y-auto border border-slate-200 rounded-xl p-2 bg-slate-50/60">
@@ -498,7 +525,7 @@ export const AddNodeModal: React.FC = () => {
         >
           <div className="space-y-3 text-xs pt-2">
             <div className="bg-blue-50 border border-blue-200/80 rounded-lg px-3 py-2 text-slate-600 leading-relaxed">
-              支持导入 <b>.zip 图标压缩包</b> 或多选本地图片（<b>PNG / SVG / JPG / WebP</b>），导入后将持久化保存为独立外挂库，随时供各项目节点选用。
+              支持导入 <b>.zip 图标压缩包</b> 或多选本地图片（<b>PNG / SVG / JPG / WebP</b>），导入后将自动上传至云服务器保存为共享外挂库，<b>所有成员均可直接使用</b>。
             </div>
             <div>
               <div className="text-slate-500 mb-1">外挂图标库名称</div>

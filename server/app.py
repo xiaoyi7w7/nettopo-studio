@@ -7,7 +7,9 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
+import shutil
 import threading
 import time
 from http import HTTPStatus
@@ -22,6 +24,8 @@ PORT = int(os.environ.get("NETTOPO_PORT", "8080"))
 USERS_FILE = os.path.join(DATA_DIR, "users.json")
 LOGS_FILE = os.path.join(DATA_DIR, "audit_logs.json")
 MODELS_FILE = os.path.join(DATA_DIR, "device_models.json")
+ICON_PACKS_FILE = os.path.join(DATA_DIR, "custom_icon_packs.json")
+ICON_PACKS_DIR = os.path.join(DATA_DIR, "custom-icon-packs")
 SECRET_FILE = os.path.join(DATA_DIR, ".secret")
 
 # 管理员初始密码的客户端 SHA-256 摘要（不明文存储密码）
@@ -30,6 +34,7 @@ ADMIN_CLIENT_SHA256 = "53d9523ba7b0b54576d82f28ad3639172d36b6c8d2f98826a90004417
 TOKEN_TTL_SEC = 7 * 24 * 3600
 
 os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(ICON_PACKS_DIR, exist_ok=True)
 _LOCK = threading.Lock()
 
 
@@ -192,7 +197,143 @@ def _is_project_file(fname: str) -> bool:
         "users.json",
         "audit_logs.json",
         "device_models.json",
+        "custom_icon_packs.json",
     )
+
+
+_DATA_URL_RE = re.compile(r"^data:([^;,]+);base64,(.+)$", re.DOTALL)
+_MIME_TO_EXT = {
+    "image/png": ".png",
+    "image/svg+xml": ".svg",
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/webp": ".webp",
+}
+_EXT_TO_MIME = {
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
+def _load_icon_packs() -> list:
+    with _LOCK:
+        if not os.path.exists(ICON_PACKS_FILE):
+            return []
+        try:
+            with open(ICON_PACKS_FILE, "r", encoding="utf-8") as f:
+                items = json.load(f)
+            if not isinstance(items, list):
+                return []
+            items.sort(key=lambda x: x.get("createdAt", 0), reverse=True)
+            return items
+        except Exception:
+            return []
+
+
+def _save_icon_packs_unlocked(items: list):
+    items.sort(key=lambda x: x.get("createdAt", 0), reverse=True)
+    tmp = ICON_PACKS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(items, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, ICON_PACKS_FILE)
+
+
+def _create_icon_pack(pack_name: str, raw_icons: list, uploaded_by: str) -> dict:
+    clean_name = str(pack_name or "").strip() or "自定义外挂库"
+    if not isinstance(raw_icons, list) or len(raw_icons) == 0:
+        raise ValueError("图标列表不能为空")
+    if len(raw_icons) > 1000:
+        raise ValueError("单次最多导入 1000 个图标")
+
+    pack_id = f"pack-{int(time.time() * 1000)}-{secrets.token_hex(3)}"
+    pack_dir = os.path.join(ICON_PACKS_DIR, pack_id)
+    os.makedirs(pack_dir, exist_ok=True)
+
+    saved_icons = []
+    idx = 0
+    try:
+        for item in raw_icons:
+            if not isinstance(item, dict):
+                continue
+            data_url = str(item.get("dataUrl") or item.get("url") or "").strip()
+            m = _DATA_URL_RE.match(data_url)
+            if not m:
+                continue
+            mime = m.group(1).strip().lower()
+            ext = _MIME_TO_EXT.get(mime)
+            if not ext:
+                continue
+            raw_bytes = base64.b64decode(m.group(2))
+            if not raw_bytes or len(raw_bytes) > 5 * 1024 * 1024:
+                continue
+            idx += 1
+            icon_name = str(item.get("name", "")).strip() or f"图标_{idx}"
+            fname = f"{idx:04d}{ext}"
+            fpath = os.path.join(pack_dir, fname)
+            with open(fpath, "wb") as f:
+                f.write(raw_bytes)
+            saved_icons.append({
+                "id": f"{pack_id}-{idx}",
+                "name": icon_name,
+                "url": f"/api/icon-packs/files/{pack_id}/{fname}",
+            })
+        if not saved_icons:
+            raise ValueError("未解析出有效的图片文件（支持 PNG/SVG/JPG/WebP）")
+    except Exception:
+        shutil.rmtree(pack_dir, ignore_errors=True)
+        raise
+
+    pack_record = {
+        "id": pack_id,
+        "name": clean_name,
+        "source": "custom",
+        "uploadedBy": uploaded_by,
+        "createdAt": int(time.time() * 1000),
+        "icons": saved_icons,
+    }
+    with _LOCK:
+        items = []
+        if os.path.exists(ICON_PACKS_FILE):
+            try:
+                with open(ICON_PACKS_FILE, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, list):
+                        items = loaded
+            except Exception:
+                items = []
+        items.insert(0, pack_record)
+        _save_icon_packs_unlocked(items)
+    return pack_record
+
+
+def _delete_icon_pack(pack_id: str, requester: dict):
+    clean_id = _safe_id(str(pack_id or ""))
+    with _LOCK:
+        items = []
+        if os.path.exists(ICON_PACKS_FILE):
+            try:
+                with open(ICON_PACKS_FILE, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, list):
+                        items = loaded
+            except Exception:
+                items = []
+        target = next((p for p in items if p.get("id") == clean_id), None)
+        if not target:
+            return False, clean_id
+        is_admin = requester.get("role") == "admin"
+        is_owner = target.get("uploadedBy") == requester.get("username")
+        if not (is_admin or is_owner):
+            raise PermissionError("仅管理员或该图库的上传者本人可删除此云端外挂库")
+        new_items = [p for p in items if p.get("id") != clean_id]
+        _save_icon_packs_unlocked(new_items)
+    pack_dir = os.path.join(ICON_PACKS_DIR, clean_id)
+    if os.path.isdir(pack_dir):
+        shutil.rmtree(pack_dir, ignore_errors=True)
+    return True, target.get("name", clean_id)
 
 
 def _load_device_models() -> list:
@@ -374,8 +515,8 @@ _load_users()
 class NetTopoHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         path = urlparse(self.path).path if getattr(self, "path", None) else "/"
-        # 带内容哈希的 /assets/ 可缓存，HTML 和 API 强制禁止浏览器强缓存
-        if not path.startswith("/assets/"):
+        # 带内容哈希的 /assets/ 与唯一 ID 图标文件可缓存，HTML 和 API 强制禁止浏览器强缓存
+        if not path.startswith("/assets/") and not path.startswith("/api/icon-packs/files/"):
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Pragma", "no-cache")
             self.send_header("Expires", "0")
@@ -469,6 +610,37 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
             pid = qs.get("projectId", [None])[0]
             return self._send_json(HTTPStatus.OK, {"logs": _read_logs(pid)})
 
+        if parsed.path == "/api/icon-packs":
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            return self._send_json(HTTPStatus.OK, {"packs": _load_icon_packs()})
+
+        if parsed.path.startswith("/api/icon-packs/files/"):
+            rel = parsed.path[len("/api/icon-packs/files/"):].strip("/")
+            parts = rel.split("/")
+            if len(parts) != 2:
+                return self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+            pack_id = _safe_id(parts[0])
+            fname = os.path.basename(parts[1])
+            _, ext = os.path.splitext(fname.lower())
+            mime = _EXT_TO_MIME.get(ext)
+            if not pack_id or not mime or fname != parts[1]:
+                return self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+            fpath = os.path.join(ICON_PACKS_DIR, pack_id, fname)
+            if not os.path.isfile(fpath):
+                return self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+            with open(fpath, "rb") as f:
+                raw = f.read()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+
         if parsed.path == "/api/device-models":
             user = self._current_user()
             if not user:
@@ -543,6 +715,26 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
                     return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "用户名或密码错误"})
                 token = _sign_token(username)
                 return self._send_json(HTTPStatus.OK, {"token": token, "user": _public_user(u)})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
+        if parsed.path == "/api/icon-packs":
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            try:
+                body = self._read_json_body() or {}
+                pack_name = body.get("name", "")
+                icons = body.get("icons", [])
+                created = _create_icon_pack(pack_name, icons, user["username"])
+                _append_log(
+                    user["username"],
+                    "导入外挂图标库",
+                    created["id"],
+                    created["name"],
+                    f"共 {len(created['icons'])} 个图标（全员云端共享）",
+                )
+                return self._send_json(HTTPStatus.OK, {"pack": created})
             except Exception as exc:
                 return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
 
@@ -624,6 +816,21 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
             )
             return self._send_json(HTTPStatus.OK, {"user": _public_user(users[target_name])})
 
+        if parsed.path.startswith("/api/icon-packs/"):
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            pack_id = parsed.path[len("/api/icon-packs/"):].strip("/")
+            try:
+                ok, pname = _delete_icon_pack(pack_id, user)
+                if ok:
+                    _append_log(user["username"], "删除外挂图标库", pack_id, pname, "从云服务器删除")
+                return self._send_json(HTTPStatus.OK, {"deleted": ok})
+            except PermissionError as exc:
+                return self._send_json(HTTPStatus.FORBIDDEN, {"error": str(exc)})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
         if parsed.path.startswith("/api/device-models/"):
             user = self._current_user()
             if not user:
@@ -677,6 +884,21 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
 
     def do_DELETE(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/icon-packs/"):
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            pack_id = parsed.path[len("/api/icon-packs/"):].strip("/")
+            try:
+                ok, pname = _delete_icon_pack(pack_id, user)
+                if ok:
+                    _append_log(user["username"], "删除外挂图标库", pack_id, pname, "从云服务器删除")
+                return self._send_json(HTTPStatus.OK, {"deleted": ok})
+            except PermissionError as exc:
+                return self._send_json(HTTPStatus.FORBIDDEN, {"error": str(exc)})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
         if parsed.path.startswith("/api/device-models/"):
             user = self._current_user()
             if not user:

@@ -31,6 +31,7 @@ export interface ExternalIconPack {
   id: string;
   name: string;
   source: 'builtin' | 'custom';
+  uploadedBy?: string;
   createdAt?: number;
   icons: ExternalIconItem[];
 }
