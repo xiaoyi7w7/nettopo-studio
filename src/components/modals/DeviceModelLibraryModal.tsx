@@ -15,7 +15,7 @@ import {
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
-import { DEVICE_CATEGORY_META, DEFAULT_SETTINGS } from '../../core/defaults';
+import { DEVICE_CATEGORY_META, DEFAULT_SETTINGS, getDeviceCategoryMeta } from '../../core/defaults';
 import { DeviceCategory, DevicePort, GlobalDeviceModel } from '../../types';
 
 export const DeviceModelLibraryModal: React.FC = () => {
@@ -39,8 +39,46 @@ export const DeviceModelLibraryModal: React.FC = () => {
   const [portCount, setPortCount] = useState(8);
   const [portType, setPortType] = useState('1G电');
   const [search, setSearch] = useState('');
+  const [customCategoryInput, setCustomCategoryInput] = useState('');
+  const [extraCategories, setExtraCategories] = useState<string[]>([]);
 
   const portTypes = currentProject?.settings.portTypes ?? DEFAULT_SETTINGS.portTypes;
+
+  // 汇总内置设备类型 + 型号库已有自定义类型 + 当前会话新增的自定义类型
+  const categoryOptions = (() => {
+    const builtInEntries = Object.entries(DEVICE_CATEGORY_META).map(([k, m]) => ({
+      value: k,
+      label: m.label,
+    }));
+    const knownKeys = new Set(builtInEntries.map((x) => x.value));
+    const customSet = new Set<string>(extraCategories);
+    for (const m of deviceModels) {
+      if (m.category && !knownKeys.has(m.category)) {
+        customSet.add(m.category);
+      }
+    }
+    if (editing?.category && !knownKeys.has(editing.category)) {
+      customSet.add(editing.category);
+    }
+    const customEntries = Array.from(customSet).map((c) => ({
+      value: c,
+      label: `${c}（自定义）`,
+    }));
+    return [...builtInEntries, ...customEntries];
+  })();
+
+  const handleAddCustomCategory = () => {
+    const trimmed = customCategoryInput.trim();
+    if (!trimmed) return;
+    if (!extraCategories.includes(trimmed)) {
+      setExtraCategories((prev) => [...prev, trimmed]);
+    }
+    if (editing) {
+      setEditing({ ...editing, category: trimmed });
+    }
+    setCustomCategoryInput('');
+    message.success(`已添加自定义设备类型「${trimmed}」`);
+  };
 
   const startCreate = () => {
     setEditing({
@@ -125,16 +163,47 @@ export const DeviceModelLibraryModal: React.FC = () => {
               />
             </div>
             <div>
-              <div className="text-slate-500 mb-1">设备类型</div>
+              <div className="text-slate-500 mb-1">设备类型（支持自定义添加）</div>
               <Select
                 size="small"
+                showSearch
+                optionFilterProp="label"
                 className="w-full"
                 value={editing.category}
                 onChange={(v: DeviceCategory) => setEditing({ ...editing, category: v })}
-                options={Object.entries(DEVICE_CATEGORY_META).map(([k, m]) => ({
-                  value: k,
-                  label: m.label,
-                }))}
+                options={categoryOptions}
+                dropdownRender={(menu) => (
+                  <>
+                    {menu}
+                    <Divider className="my-1.5" />
+                    <div
+                      className="flex items-center gap-1.5 px-2 pb-1.5"
+                      onMouseDown={(e) => e.stopPropagation()}
+                    >
+                      <Input
+                        size="small"
+                        placeholder="输入新设备类型，如：堡垒机"
+                        value={customCategoryInput}
+                        onChange={(e) => setCustomCategoryInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddCustomCategory();
+                          }
+                        }}
+                      />
+                      <Button
+                        size="small"
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={handleAddCustomCategory}
+                      >
+                        添加
+                      </Button>
+                    </div>
+                  </>
+                )}
               />
             </div>
           </div>
@@ -266,7 +335,7 @@ export const DeviceModelLibraryModal: React.FC = () => {
                       {item.brand && <Tag className="m-0">{item.brand}</Tag>}
                       <span className="font-semibold text-sm text-slate-800">{item.model}</span>
                       <Tag color="blue" className="m-0">
-                        {DEVICE_CATEGORY_META[item.category]?.label ?? item.category}
+                        {getDeviceCategoryMeta(item.category).label}
                       </Tag>
                       <Tag color="green" className="m-0">
                         {item.ports.length} 个接口

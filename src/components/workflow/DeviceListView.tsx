@@ -124,18 +124,22 @@ export const DeviceListView: React.FC = () => {
                 title: '设备类型',
                 dataIndex: 'category',
                 width: 120,
-                render: (val: DeviceCategory, rec) => (
-                  <Select
-                    size="small"
-                    className="w-full"
-                    value={val}
-                    onChange={(v) => updateDevice(rec.id, { category: v })}
-                    options={Object.entries(DEVICE_CATEGORY_META).map(([k, m]) => ({
-                      value: k,
-                      label: m.label,
-                    }))}
-                  />
-                ),
+                render: (val: DeviceCategory, rec) => {
+                  const builtIn = Object.entries(DEVICE_CATEGORY_META).map(([k, m]) => ({
+                    value: k,
+                    label: m.label,
+                  }));
+                  const hasVal = builtIn.some((o) => o.value === val);
+                  return (
+                    <Select
+                      size="small"
+                      className="w-full"
+                      value={val}
+                      onChange={(v) => updateDevice(rec.id, { category: v })}
+                      options={hasVal ? builtIn : [...builtIn, { value: val, label: val }]}
+                    />
+                  );
+                },
               },
               {
                 title: '品牌',

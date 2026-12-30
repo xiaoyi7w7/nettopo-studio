@@ -1,0 +1,2670 @@
+{
+  "packs": [
+    {
+      "id": "2019-enterprise-blue",
+      "name": "2019 Enterprise_Networking_Product_Icons (Blue)",
+      "source": "builtin",
+      "icons": [
+        {
+          "id": "2019-enterprise-blue-1",
+          "name": "通用设备",
+          "url": "/icon-packs/2019-enterprise-blue/001.png"
+        },
+        {
+          "id": "2019-enterprise-blue-2",
+          "name": "通用交换机",
+          "url": "/icon-packs/2019-enterprise-blue/002.png"
+        },
+        {
+          "id": "2019-enterprise-blue-3",
+          "name": "通用路由器",
+          "url": "/icon-packs/2019-enterprise-blue/003.png"
+        },
+        {
+          "id": "2019-enterprise-blue-4",
+          "name": "中级路由器",
+          "url": "/icon-packs/2019-enterprise-blue/004.png"
+        },
+        {
+          "id": "2019-enterprise-blue-5",
+          "name": "高级路由器",
+          "url": "/icon-packs/2019-enterprise-blue/005.png"
+        },
+        {
+          "id": "2019-enterprise-blue-6",
+          "name": "中低端路由器",
+          "url": "/icon-packs/2019-enterprise-blue/006.png"
+        },
+        {
+          "id": "2019-enterprise-blue-7",
+          "name": "高端路由器",
+          "url": "/icon-packs/2019-enterprise-blue/007.png"
+        },
+        {
+          "id": "2019-enterprise-blue-8",
+          "name": "核心路由器",
+          "url": "/icon-packs/2019-enterprise-blue/008.png"
+        },
+        {
+          "id": "2019-enterprise-blue-9",
+          "name": "防火墙",
+          "url": "/icon-packs/2019-enterprise-blue/009.png"
+        },
+        {
+          "id": "2019-enterprise-blue-10",
+          "name": "AP",
+          "url": "/icon-packs/2019-enterprise-blue/010.png"
+        },
+        {
+          "id": "2019-enterprise-blue-11",
+          "name": "机械电表",
+          "url": "/icon-packs/2019-enterprise-blue/011.png"
+        },
+        {
+          "id": "2019-enterprise-blue-12",
+          "name": "DLMS电表",
+          "url": "/icon-packs/2019-enterprise-blue/012.png"
+        },
+        {
+          "id": "2019-enterprise-blue-13",
+          "name": "ModBus电表",
+          "url": "/icon-packs/2019-enterprise-blue/013.png"
+        },
+        {
+          "id": "2019-enterprise-blue-14",
+          "name": "单相电表",
+          "url": "/icon-packs/2019-enterprise-blue/014.png"
+        },
+        {
+          "id": "2019-enterprise-blue-15",
+          "name": "POS机",
+          "url": "/icon-packs/2019-enterprise-blue/015.png"
+        },
+        {
+          "id": "2019-enterprise-blue-16",
+          "name": "电量检测模块",
+          "url": "/icon-packs/2019-enterprise-blue/016.png"
+        },
+        {
+          "id": "2019-enterprise-blue-17",
+          "name": "三相电表",
+          "url": "/icon-packs/2019-enterprise-blue/017.png"
+        },
+        {
+          "id": "2019-enterprise-blue-18",
+          "name": "CT",
+          "url": "/icon-packs/2019-enterprise-blue/018.png"
+        },
+        {
+          "id": "2019-enterprise-blue-19",
+          "name": "PT",
+          "url": "/icon-packs/2019-enterprise-blue/019.png"
+        },
+        {
+          "id": "2019-enterprise-blue-20",
+          "name": "变压器",
+          "url": "/icon-packs/2019-enterprise-blue/020.png"
+        },
+        {
+          "id": "2019-enterprise-blue-21",
+          "name": "路灯",
+          "url": "/icon-packs/2019-enterprise-blue/021.png"
+        },
+        {
+          "id": "2019-enterprise-blue-22",
+          "name": "温湿度传感器",
+          "url": "/icon-packs/2019-enterprise-blue/022.png"
+        },
+        {
+          "id": "2019-enterprise-blue-23",
+          "name": "人体计数器",
+          "url": "/icon-packs/2019-enterprise-blue/023.png"
+        },
+        {
+          "id": "2019-enterprise-blue-24",
+          "name": "微波物体探测器",
+          "url": "/icon-packs/2019-enterprise-blue/024.png"
+        },
+        {
+          "id": "2019-enterprise-blue-25",
+          "name": "红外转发器",
+          "url": "/icon-packs/2019-enterprise-blue/025.png"
+        },
+        {
+          "id": "2019-enterprise-blue-26",
+          "name": "温控器",
+          "url": "/icon-packs/2019-enterprise-blue/026.png"
+        },
+        {
+          "id": "2019-enterprise-blue-27",
+          "name": "智能插座",
+          "url": "/icon-packs/2019-enterprise-blue/027.png"
+        },
+        {
+          "id": "2019-enterprise-blue-28",
+          "name": "冷水表",
+          "url": "/icon-packs/2019-enterprise-blue/028.png"
+        },
+        {
+          "id": "2019-enterprise-blue-29",
+          "name": "热水表",
+          "url": "/icon-packs/2019-enterprise-blue/029.png"
+        },
+        {
+          "id": "2019-enterprise-blue-30",
+          "name": "三相开关",
+          "url": "/icon-packs/2019-enterprise-blue/030.png"
+        },
+        {
+          "id": "2019-enterprise-blue-31",
+          "name": "调光开关",
+          "url": "/icon-packs/2019-enterprise-blue/031.png"
+        },
+        {
+          "id": "2019-enterprise-blue-32",
+          "name": "电灯",
+          "url": "/icon-packs/2019-enterprise-blue/032.png"
+        },
+        {
+          "id": "2019-enterprise-blue-33",
+          "name": "墙面开关",
+          "url": "/icon-packs/2019-enterprise-blue/033.png"
+        },
+        {
+          "id": "2019-enterprise-blue-34",
+          "name": "电子标签",
+          "url": "/icon-packs/2019-enterprise-blue/034.png"
+        },
+        {
+          "id": "2019-enterprise-blue-35",
+          "name": "视频网关",
+          "url": "/icon-packs/2019-enterprise-blue/035.png"
+        },
+        {
+          "id": "2019-enterprise-blue-36",
+          "name": "空气净化器",
+          "url": "/icon-packs/2019-enterprise-blue/036.png"
+        },
+        {
+          "id": "2019-enterprise-blue-37",
+          "name": "热水器控制器",
+          "url": "/icon-packs/2019-enterprise-blue/037.png"
+        },
+        {
+          "id": "2019-enterprise-blue-38",
+          "name": "负载均衡器",
+          "url": "/icon-packs/2019-enterprise-blue/038.png"
+        },
+        {
+          "id": "2019-enterprise-blue-39",
+          "name": "路灯控制器",
+          "url": "/icon-packs/2019-enterprise-blue/039.png"
+        },
+        {
+          "id": "2019-enterprise-blue-40",
+          "name": "风管机控制器",
+          "url": "/icon-packs/2019-enterprise-blue/040.png"
+        },
+        {
+          "id": "2019-enterprise-blue-41",
+          "name": "单控单调模块",
+          "url": "/icon-packs/2019-enterprise-blue/041.png"
+        },
+        {
+          "id": "2019-enterprise-blue-42",
+          "name": "亮度运动二合一探测器",
+          "url": "/icon-packs/2019-enterprise-blue/042.png"
+        },
+        {
+          "id": "2019-enterprise-blue-43",
+          "name": "变电站",
+          "url": "/icon-packs/2019-enterprise-blue/043.png"
+        },
+        {
+          "id": "2019-enterprise-blue-44",
+          "name": "物联通用平台",
+          "url": "/icon-packs/2019-enterprise-blue/044.png"
+        },
+        {
+          "id": "2019-enterprise-blue-45",
+          "name": "AMI主站系统",
+          "url": "/icon-packs/2019-enterprise-blue/045.png"
+        },
+        {
+          "id": "2019-enterprise-blue-46",
+          "name": "通信模块",
+          "url": "/icon-packs/2019-enterprise-blue/046.png"
+        },
+        {
+          "id": "2019-enterprise-blue-47",
+          "name": "储存系统",
+          "url": "/icon-packs/2019-enterprise-blue/047.png"
+        },
+        {
+          "id": "2019-enterprise-blue-48",
+          "name": "应用软件",
+          "url": "/icon-packs/2019-enterprise-blue/048.png"
+        },
+        {
+          "id": "2019-enterprise-blue-49",
+          "name": "数据连接",
+          "url": "/icon-packs/2019-enterprise-blue/049.png"
+        },
+        {
+          "id": "2019-enterprise-blue-50",
+          "name": "ZigBee/RF",
+          "url": "/icon-packs/2019-enterprise-blue/050.png"
+        },
+        {
+          "id": "2019-enterprise-blue-51",
+          "name": "通用路由器故障",
+          "url": "/icon-packs/2019-enterprise-blue/051.png"
+        },
+        {
+          "id": "2019-enterprise-blue-52",
+          "name": "阻塞端口",
+          "url": "/icon-packs/2019-enterprise-blue/052.png"
+        },
+        {
+          "id": "2019-enterprise-blue-53",
+          "name": "备份端口",
+          "url": "/icon-packs/2019-enterprise-blue/053.png"
+        },
+        {
+          "id": "2019-enterprise-blue-54",
+          "name": "环回",
+          "url": "/icon-packs/2019-enterprise-blue/054.png"
+        },
+        {
+          "id": "2019-enterprise-blue-55",
+          "name": "网络云3",
+          "url": "/icon-packs/2019-enterprise-blue/055.png"
+        },
+        {
+          "id": "2019-enterprise-blue-56",
+          "name": "网络云4",
+          "url": "/icon-packs/2019-enterprise-blue/056.png"
+        },
+        {
+          "id": "2019-enterprise-blue-57",
+          "name": "网络云2",
+          "url": "/icon-packs/2019-enterprise-blue/057.png"
+        },
+        {
+          "id": "2019-enterprise-blue-58",
+          "name": "网络云1",
+          "url": "/icon-packs/2019-enterprise-blue/058.png"
+        },
+        {
+          "id": "2019-enterprise-blue-59",
+          "name": "家庭网关",
+          "url": "/icon-packs/2019-enterprise-blue/059.png"
+        },
+        {
+          "id": "2019-enterprise-blue-60",
+          "name": "iMAster NCE",
+          "url": "/icon-packs/2019-enterprise-blue/060.png"
+        },
+        {
+          "id": "2019-enterprise-blue-61",
+          "name": "Agile controller.174",
+          "url": "/icon-packs/2019-enterprise-blue/061.png"
+        },
+        {
+          "id": "2019-enterprise-blue-62",
+          "name": "RADIUS",
+          "url": "/icon-packs/2019-enterprise-blue/062.png"
+        },
+        {
+          "id": "2019-enterprise-blue-63",
+          "name": "Web浏览器客户端",
+          "url": "/icon-packs/2019-enterprise-blue/063.png"
+        },
+        {
+          "id": "2019-enterprise-blue-64",
+          "name": "云路由器",
+          "url": "/icon-packs/2019-enterprise-blue/064.png"
+        },
+        {
+          "id": "2019-enterprise-blue-65",
+          "name": "云AP",
+          "url": "/icon-packs/2019-enterprise-blue/065.png"
+        },
+        {
+          "id": "2019-enterprise-blue-66",
+          "name": "云交换机",
+          "url": "/icon-packs/2019-enterprise-blue/066.png"
+        },
+        {
+          "id": "2019-enterprise-blue-67",
+          "name": "第三方云平台",
+          "url": "/icon-packs/2019-enterprise-blue/067.png"
+        },
+        {
+          "id": "2019-enterprise-blue-68",
+          "name": "云管理平台",
+          "url": "/icon-packs/2019-enterprise-blue/068.png"
+        },
+        {
+          "id": "2019-enterprise-blue-69",
+          "name": "虚拟机",
+          "url": "/icon-packs/2019-enterprise-blue/069.png"
+        },
+        {
+          "id": "2019-enterprise-blue-70",
+          "name": "虚拟化平台",
+          "url": "/icon-packs/2019-enterprise-blue/070.png"
+        },
+        {
+          "id": "2019-enterprise-blue-71",
+          "name": "通用网管",
+          "url": "/icon-packs/2019-enterprise-blue/071.png"
+        },
+        {
+          "id": "2019-enterprise-blue-72",
+          "name": "通用服务器",
+          "url": "/icon-packs/2019-enterprise-blue/072.png"
+        },
+        {
+          "id": "2019-enterprise-blue-73",
+          "name": "裸金属机",
+          "url": "/icon-packs/2019-enterprise-blue/073.png"
+        },
+        {
+          "id": "2019-enterprise-blue-74",
+          "name": "RADIUS服务器",
+          "url": "/icon-packs/2019-enterprise-blue/074.png"
+        },
+        {
+          "id": "2019-enterprise-blue-75",
+          "name": "认证服务器",
+          "url": "/icon-packs/2019-enterprise-blue/075.png"
+        },
+        {
+          "id": "2019-enterprise-blue-76",
+          "name": "LDAP服务器",
+          "url": "/icon-packs/2019-enterprise-blue/076.png"
+        },
+        {
+          "id": "2019-enterprise-blue-77",
+          "name": "AD服务器",
+          "url": "/icon-packs/2019-enterprise-blue/077.png"
+        },
+        {
+          "id": "2019-enterprise-blue-78",
+          "name": "DHCP服务器",
+          "url": "/icon-packs/2019-enterprise-blue/078.png"
+        },
+        {
+          "id": "2019-enterprise-blue-79",
+          "name": "集群",
+          "url": "/icon-packs/2019-enterprise-blue/079.png"
+        },
+        {
+          "id": "2019-enterprise-blue-80",
+          "name": "文件服务器 （NAS）",
+          "url": "/icon-packs/2019-enterprise-blue/080.png"
+        },
+        {
+          "id": "2019-enterprise-blue-81",
+          "name": "邮件服务器",
+          "url": "/icon-packs/2019-enterprise-blue/081.png"
+        },
+        {
+          "id": "2019-enterprise-blue-82",
+          "name": "Web服务器",
+          "url": "/icon-packs/2019-enterprise-blue/082.png"
+        },
+        {
+          "id": "2019-enterprise-blue-83",
+          "name": "打印服务器",
+          "url": "/icon-packs/2019-enterprise-blue/083.png"
+        },
+        {
+          "id": "2019-enterprise-blue-84",
+          "name": "FTP服务器",
+          "url": "/icon-packs/2019-enterprise-blue/084.png"
+        },
+        {
+          "id": "2019-enterprise-blue-85",
+          "name": "日志告警服务器",
+          "url": "/icon-packs/2019-enterprise-blue/085.png"
+        },
+        {
+          "id": "2019-enterprise-blue-86",
+          "name": "存储服务器",
+          "url": "/icon-packs/2019-enterprise-blue/086.png"
+        },
+        {
+          "id": "2019-enterprise-blue-87",
+          "name": "组播服务器",
+          "url": "/icon-packs/2019-enterprise-blue/087.png"
+        },
+        {
+          "id": "2019-enterprise-blue-88",
+          "name": "SOC服务器",
+          "url": "/icon-packs/2019-enterprise-blue/088.png"
+        },
+        {
+          "id": "2019-enterprise-blue-89",
+          "name": "升级服务器",
+          "url": "/icon-packs/2019-enterprise-blue/089.png"
+        },
+        {
+          "id": "2019-enterprise-blue-90",
+          "name": "数据库",
+          "url": "/icon-packs/2019-enterprise-blue/090.png"
+        },
+        {
+          "id": "2019-enterprise-blue-91",
+          "name": "存储阵列",
+          "url": "/icon-packs/2019-enterprise-blue/091.png"
+        },
+        {
+          "id": "2019-enterprise-blue-92",
+          "name": "装在机柜中的存储阵列",
+          "url": "/icon-packs/2019-enterprise-blue/092.png"
+        },
+        {
+          "id": "2019-enterprise-blue-93",
+          "name": "云计算",
+          "url": "/icon-packs/2019-enterprise-blue/093.png"
+        },
+        {
+          "id": "2019-enterprise-blue-94",
+          "name": "数据中心",
+          "url": "/icon-packs/2019-enterprise-blue/094.png"
+        },
+        {
+          "id": "2019-enterprise-blue-95",
+          "name": "管理员",
+          "url": "/icon-packs/2019-enterprise-blue/095.png"
+        },
+        {
+          "id": "2019-enterprise-blue-96",
+          "name": "网络管理员",
+          "url": "/icon-packs/2019-enterprise-blue/096.png"
+        },
+        {
+          "id": "2019-enterprise-blue-97",
+          "name": "通用网管",
+          "url": "/icon-packs/2019-enterprise-blue/097.png"
+        },
+        {
+          "id": "2019-enterprise-blue-98",
+          "name": "内网小型网管",
+          "url": "/icon-packs/2019-enterprise-blue/098.png"
+        },
+        {
+          "id": "2019-enterprise-blue-99",
+          "name": "大型网管",
+          "url": "/icon-packs/2019-enterprise-blue/099.png"
+        },
+        {
+          "id": "2019-enterprise-blue-100",
+          "name": "代理商",
+          "url": "/icon-packs/2019-enterprise-blue/100.png"
+        },
+        {
+          "id": "2019-enterprise-blue-101",
+          "name": "出差员工",
+          "url": "/icon-packs/2019-enterprise-blue/101.png"
+        },
+        {
+          "id": "2019-enterprise-blue-102",
+          "name": "租户",
+          "url": "/icon-packs/2019-enterprise-blue/102.png"
+        },
+        {
+          "id": "2019-enterprise-blue-103",
+          "name": "老板",
+          "url": "/icon-packs/2019-enterprise-blue/103.png"
+        },
+        {
+          "id": "2019-enterprise-blue-104",
+          "name": "办公楼",
+          "url": "/icon-packs/2019-enterprise-blue/104.png"
+        },
+        {
+          "id": "2019-enterprise-blue-105",
+          "name": "银行",
+          "url": "/icon-packs/2019-enterprise-blue/105.png"
+        },
+        {
+          "id": "2019-enterprise-blue-106",
+          "name": "公安局",
+          "url": "/icon-packs/2019-enterprise-blue/106.png"
+        },
+        {
+          "id": "2019-enterprise-blue-107",
+          "name": "公检法",
+          "url": "/icon-packs/2019-enterprise-blue/107.png"
+        },
+        {
+          "id": "2019-enterprise-blue-108",
+          "name": "电力",
+          "url": "/icon-packs/2019-enterprise-blue/108.png"
+        },
+        {
+          "id": "2019-enterprise-blue-109",
+          "name": "教育",
+          "url": "/icon-packs/2019-enterprise-blue/109.png"
+        },
+        {
+          "id": "2019-enterprise-blue-110",
+          "name": "贸易",
+          "url": "/icon-packs/2019-enterprise-blue/110.png"
+        },
+        {
+          "id": "2019-enterprise-blue-111",
+          "name": "交通",
+          "url": "/icon-packs/2019-enterprise-blue/111.png"
+        },
+        {
+          "id": "2019-enterprise-blue-112",
+          "name": "制造业",
+          "url": "/icon-packs/2019-enterprise-blue/112.png"
+        },
+        {
+          "id": "2019-enterprise-blue-113",
+          "name": "公共事业",
+          "url": "/icon-packs/2019-enterprise-blue/113.png"
+        },
+        {
+          "id": "2019-enterprise-blue-114",
+          "name": "零售业",
+          "url": "/icon-packs/2019-enterprise-blue/114.png"
+        },
+        {
+          "id": "2019-enterprise-blue-115",
+          "name": "金融",
+          "url": "/icon-packs/2019-enterprise-blue/115.png"
+        },
+        {
+          "id": "2019-enterprise-blue-116",
+          "name": "政府",
+          "url": "/icon-packs/2019-enterprise-blue/116.png"
+        },
+        {
+          "id": "2019-enterprise-blue-117",
+          "name": "商业中心",
+          "url": "/icon-packs/2019-enterprise-blue/117.png"
+        },
+        {
+          "id": "2019-enterprise-blue-118",
+          "name": "企业",
+          "url": "/icon-packs/2019-enterprise-blue/118.png"
+        },
+        {
+          "id": "2019-enterprise-blue-119",
+          "name": "酒店",
+          "url": "/icon-packs/2019-enterprise-blue/119.png"
+        },
+        {
+          "id": "2019-enterprise-blue-120",
+          "name": "小区",
+          "url": "/icon-packs/2019-enterprise-blue/120.png"
+        },
+        {
+          "id": "2019-enterprise-blue-121",
+          "name": "能源行业",
+          "url": "/icon-packs/2019-enterprise-blue/121.png"
+        },
+        {
+          "id": "2019-enterprise-blue-122",
+          "name": "分支办公室",
+          "url": "/icon-packs/2019-enterprise-blue/122.png"
+        },
+        {
+          "id": "2019-enterprise-blue-123",
+          "name": "ATM",
+          "url": "/icon-packs/2019-enterprise-blue/123.png"
+        },
+        {
+          "id": "2019-enterprise-blue-124",
+          "name": "住宅",
+          "url": "/icon-packs/2019-enterprise-blue/124.png"
+        },
+        {
+          "id": "2019-enterprise-blue-125",
+          "name": "个人网络用户",
+          "url": "/icon-packs/2019-enterprise-blue/125.png"
+        },
+        {
+          "id": "2019-enterprise-blue-126",
+          "name": "企业网络用户",
+          "url": "/icon-packs/2019-enterprise-blue/126.png"
+        },
+        {
+          "id": "2019-enterprise-blue-127",
+          "name": "地铁车头(右)",
+          "url": "/icon-packs/2019-enterprise-blue/127.png"
+        },
+        {
+          "id": "2019-enterprise-blue-128",
+          "name": "地铁车头(左)",
+          "url": "/icon-packs/2019-enterprise-blue/128.png"
+        },
+        {
+          "id": "2019-enterprise-blue-129",
+          "name": "民警",
+          "url": "/icon-packs/2019-enterprise-blue/129.png"
+        },
+        {
+          "id": "2019-enterprise-blue-130",
+          "name": "研发部",
+          "url": "/icon-packs/2019-enterprise-blue/130.png"
+        },
+        {
+          "id": "2019-enterprise-blue-131",
+          "name": "市场部",
+          "url": "/icon-packs/2019-enterprise-blue/131.png"
+        },
+        {
+          "id": "2019-enterprise-blue-132",
+          "name": "EEM",
+          "url": "/icon-packs/2019-enterprise-blue/132.png"
+        },
+        {
+          "id": "2019-enterprise-blue-133",
+          "name": "行政部",
+          "url": "/icon-packs/2019-enterprise-blue/133.png"
+        },
+        {
+          "id": "2019-enterprise-blue-134",
+          "name": "DPI",
+          "url": "/icon-packs/2019-enterprise-blue/134.png"
+        },
+        {
+          "id": "2019-enterprise-blue-135",
+          "name": "Modem",
+          "url": "/icon-packs/2019-enterprise-blue/135.png"
+        },
+        {
+          "id": "2019-enterprise-blue-136",
+          "name": "IPTV",
+          "url": "/icon-packs/2019-enterprise-blue/136.png"
+        },
+        {
+          "id": "2019-enterprise-blue-137",
+          "name": "WiFi信号",
+          "url": "/icon-packs/2019-enterprise-blue/137.png"
+        },
+        {
+          "id": "2019-enterprise-blue-138",
+          "name": "通道",
+          "url": "/icon-packs/2019-enterprise-blue/138.png"
+        },
+        {
+          "id": "2019-enterprise-blue-139",
+          "name": "隧  道",
+          "url": "/icon-packs/2019-enterprise-blue/139.png"
+        },
+        {
+          "id": "2019-enterprise-blue-140",
+          "name": "Queue（队列）",
+          "url": "/icon-packs/2019-enterprise-blue/140.png"
+        },
+        {
+          "id": "2019-enterprise-blue-141",
+          "name": "Packet（报文）",
+          "url": "/icon-packs/2019-enterprise-blue/141.png"
+        },
+        {
+          "id": "2019-enterprise-blue-142",
+          "name": "PSTN",
+          "url": "/icon-packs/2019-enterprise-blue/142.png"
+        },
+        {
+          "id": "2019-enterprise-blue-143",
+          "name": "WAN",
+          "url": "/icon-packs/2019-enterprise-blue/143.png"
+        },
+        {
+          "id": "2019-enterprise-blue-144",
+          "name": "LAN",
+          "url": "/icon-packs/2019-enterprise-blue/144.png"
+        },
+        {
+          "id": "2019-enterprise-blue-145",
+          "name": "Queue+packet",
+          "url": "/icon-packs/2019-enterprise-blue/145.png"
+        },
+        {
+          "id": "2019-enterprise-blue-146",
+          "name": "Internet",
+          "url": "/icon-packs/2019-enterprise-blue/146.png"
+        },
+        {
+          "id": "2019-enterprise-blue-147",
+          "name": "IP",
+          "url": "/icon-packs/2019-enterprise-blue/147.png"
+        },
+        {
+          "id": "2019-enterprise-blue-148",
+          "name": "通用交换机故障",
+          "url": "/icon-packs/2019-enterprise-blue/148.png"
+        },
+        {
+          "id": "2019-enterprise-blue-149",
+          "name": "SAN",
+          "url": "/icon-packs/2019-enterprise-blue/149.png"
+        },
+        {
+          "id": "2019-enterprise-blue-150",
+          "name": "核心交换机",
+          "url": "/icon-packs/2019-enterprise-blue/150.png"
+        },
+        {
+          "id": "2019-enterprise-blue-151",
+          "name": "核心交换机故障",
+          "url": "/icon-packs/2019-enterprise-blue/151.png"
+        },
+        {
+          "id": "2019-enterprise-blue-152",
+          "name": "汇聚交换机",
+          "url": "/icon-packs/2019-enterprise-blue/152.png"
+        },
+        {
+          "id": "2019-enterprise-blue-153",
+          "name": "汇聚交换机故障",
+          "url": "/icon-packs/2019-enterprise-blue/153.png"
+        },
+        {
+          "id": "2019-enterprise-blue-154",
+          "name": "接入交换机",
+          "url": "/icon-packs/2019-enterprise-blue/154.png"
+        },
+        {
+          "id": "2019-enterprise-blue-155",
+          "name": "接入交换机故障",
+          "url": "/icon-packs/2019-enterprise-blue/155.png"
+        },
+        {
+          "id": "2019-enterprise-blue-156",
+          "name": "AC",
+          "url": "/icon-packs/2019-enterprise-blue/156.png"
+        },
+        {
+          "id": "2019-enterprise-blue-157",
+          "name": "信号传输",
+          "url": "/icon-packs/2019-enterprise-blue/157.png"
+        },
+        {
+          "id": "2019-enterprise-blue-158",
+          "name": "AC故障",
+          "url": "/icon-packs/2019-enterprise-blue/158.png"
+        },
+        {
+          "id": "2019-enterprise-blue-159",
+          "name": "AP故障",
+          "url": "/icon-packs/2019-enterprise-blue/159.png"
+        },
+        {
+          "id": "2019-enterprise-blue-160",
+          "name": "云中心AP",
+          "url": "/icon-packs/2019-enterprise-blue/160.png"
+        },
+        {
+          "id": "2019-enterprise-blue-161",
+          "name": "中心AP",
+          "url": "/icon-packs/2019-enterprise-blue/161.png"
+        },
+        {
+          "id": "2019-enterprise-blue-162",
+          "name": "云中心AP示意图",
+          "url": "/icon-packs/2019-enterprise-blue/162.png"
+        },
+        {
+          "id": "2019-enterprise-blue-163",
+          "name": "室外天线",
+          "url": "/icon-packs/2019-enterprise-blue/163.png"
+        },
+        {
+          "id": "2019-enterprise-blue-164",
+          "name": "天线",
+          "url": "/icon-packs/2019-enterprise-blue/164.png"
+        },
+        {
+          "id": "2019-enterprise-blue-165",
+          "name": "堆叠交换机",
+          "url": "/icon-packs/2019-enterprise-blue/165.png"
+        },
+        {
+          "id": "2019-enterprise-blue-166",
+          "name": "转发器",
+          "url": "/icon-packs/2019-enterprise-blue/166.png"
+        },
+        {
+          "id": "2019-enterprise-blue-167",
+          "name": "VM",
+          "url": "/icon-packs/2019-enterprise-blue/167.png"
+        },
+        {
+          "id": "2019-enterprise-blue-168",
+          "name": "VM 1",
+          "url": "/icon-packs/2019-enterprise-blue/168.png"
+        },
+        {
+          "id": "2019-enterprise-blue-169",
+          "name": "VM 2",
+          "url": "/icon-packs/2019-enterprise-blue/169.png"
+        },
+        {
+          "id": "2019-enterprise-blue-170",
+          "name": "VM 3",
+          "url": "/icon-packs/2019-enterprise-blue/170.png"
+        },
+        {
+          "id": "2019-enterprise-blue-171",
+          "name": "VM 4",
+          "url": "/icon-packs/2019-enterprise-blue/171.png"
+        },
+        {
+          "id": "2019-enterprise-blue-172",
+          "name": "无线路由器",
+          "url": "/icon-packs/2019-enterprise-blue/172.png"
+        },
+        {
+          "id": "2019-enterprise-blue-173",
+          "name": "显示屏",
+          "url": "/icon-packs/2019-enterprise-blue/173.png"
+        },
+        {
+          "id": "2019-enterprise-blue-174",
+          "name": "笔记本电脑",
+          "url": "/icon-packs/2019-enterprise-blue/174.png"
+        },
+        {
+          "id": "2019-enterprise-blue-175",
+          "name": "APPLE终端",
+          "url": "/icon-packs/2019-enterprise-blue/175.png"
+        },
+        {
+          "id": "2019-enterprise-blue-176",
+          "name": "数码相机",
+          "url": "/icon-packs/2019-enterprise-blue/176.png"
+        },
+        {
+          "id": "2019-enterprise-blue-177",
+          "name": "传真机",
+          "url": "/icon-packs/2019-enterprise-blue/177.png"
+        },
+        {
+          "id": "2019-enterprise-blue-178",
+          "name": "蓝 牙",
+          "url": "/icon-packs/2019-enterprise-blue/178.png"
+        },
+        {
+          "id": "2019-enterprise-blue-179",
+          "name": "电视机",
+          "url": "/icon-packs/2019-enterprise-blue/179.png"
+        },
+        {
+          "id": "2019-enterprise-blue-180",
+          "name": "复印机",
+          "url": "/icon-packs/2019-enterprise-blue/180.png"
+        },
+        {
+          "id": "2019-enterprise-blue-181",
+          "name": "多媒体软终端",
+          "url": "/icon-packs/2019-enterprise-blue/181.png"
+        },
+        {
+          "id": "2019-enterprise-blue-182",
+          "name": "音箱",
+          "url": "/icon-packs/2019-enterprise-blue/182.png"
+        },
+        {
+          "id": "2019-enterprise-blue-183",
+          "name": "电话",
+          "url": "/icon-packs/2019-enterprise-blue/183.png"
+        },
+        {
+          "id": "2019-enterprise-blue-184",
+          "name": "可视电话硬终端",
+          "url": "/icon-packs/2019-enterprise-blue/184.png"
+        },
+        {
+          "id": "2019-enterprise-blue-185",
+          "name": "PC",
+          "url": "/icon-packs/2019-enterprise-blue/185.png"
+        },
+        {
+          "id": "2019-enterprise-blue-186",
+          "name": "SIM卡",
+          "url": "/icon-packs/2019-enterprise-blue/186.png"
+        },
+        {
+          "id": "2019-enterprise-blue-187",
+          "name": "Wi-Fi",
+          "url": "/icon-packs/2019-enterprise-blue/187.png"
+        },
+        {
+          "id": "2019-enterprise-blue-188",
+          "name": "IP电话",
+          "url": "/icon-packs/2019-enterprise-blue/188.png"
+        },
+        {
+          "id": "2019-enterprise-blue-189",
+          "name": "平板",
+          "url": "/icon-packs/2019-enterprise-blue/189.png"
+        },
+        {
+          "id": "2019-enterprise-blue-190",
+          "name": "RFID",
+          "url": "/icon-packs/2019-enterprise-blue/190.png"
+        },
+        {
+          "id": "2019-enterprise-blue-191",
+          "name": "手机",
+          "url": "/icon-packs/2019-enterprise-blue/191.png"
+        },
+        {
+          "id": "2019-enterprise-blue-192",
+          "name": "打印机",
+          "url": "/icon-packs/2019-enterprise-blue/192.png"
+        },
+        {
+          "id": "2019-enterprise-blue-193",
+          "name": "摄像头",
+          "url": "/icon-packs/2019-enterprise-blue/193.png"
+        },
+        {
+          "id": "2019-enterprise-blue-194",
+          "name": "路边紧急电话",
+          "url": "/icon-packs/2019-enterprise-blue/194.png"
+        },
+        {
+          "id": "2019-enterprise-blue-195",
+          "name": "电子显示屏",
+          "url": "/icon-packs/2019-enterprise-blue/195.png"
+        },
+        {
+          "id": "2019-enterprise-blue-196",
+          "name": "信号灯",
+          "url": "/icon-packs/2019-enterprise-blue/196.png"
+        },
+        {
+          "id": "2019-enterprise-blue-197",
+          "name": "模块/区域（蓝色）",
+          "url": "/icon-packs/2019-enterprise-blue/197.png"
+        },
+        {
+          "id": "2019-enterprise-blue-198",
+          "name": "模块/区域（渐变）",
+          "url": "/icon-packs/2019-enterprise-blue/198.png"
+        },
+        {
+          "id": "2019-enterprise-blue-199",
+          "name": "模块/区域（蓝色可选）",
+          "url": "/icon-packs/2019-enterprise-blue/199.png"
+        },
+        {
+          "id": "2019-enterprise-blue-200",
+          "name": "模块/区域（绿色）",
+          "url": "/icon-packs/2019-enterprise-blue/200.png"
+        },
+        {
+          "id": "2019-enterprise-blue-201",
+          "name": "区域颜色参考",
+          "url": "/icon-packs/2019-enterprise-blue/201.png"
+        },
+        {
+          "id": "2019-enterprise-blue-202",
+          "name": "网络管理员3",
+          "url": "/icon-packs/2019-enterprise-blue/202.png"
+        },
+        {
+          "id": "2019-enterprise-blue-203",
+          "name": "计算机管理员3",
+          "url": "/icon-packs/2019-enterprise-blue/203.png"
+        },
+        {
+          "id": "2019-enterprise-blue-204",
+          "name": "租户管理员3",
+          "url": "/icon-packs/2019-enterprise-blue/204.png"
+        },
+        {
+          "id": "2019-enterprise-blue-205",
+          "name": "网络管理员2",
+          "url": "/icon-packs/2019-enterprise-blue/205.png"
+        },
+        {
+          "id": "2019-enterprise-blue-206",
+          "name": "计算机管理员2",
+          "url": "/icon-packs/2019-enterprise-blue/206.png"
+        },
+        {
+          "id": "2019-enterprise-blue-207",
+          "name": "租户管理员2",
+          "url": "/icon-packs/2019-enterprise-blue/207.png"
+        },
+        {
+          "id": "2019-enterprise-blue-208",
+          "name": "基站",
+          "url": "/icon-packs/2019-enterprise-blue/208.png"
+        },
+        {
+          "id": "2019-enterprise-blue-209",
+          "name": "箭头线（0.75pt）",
+          "url": "/icon-packs/2019-enterprise-blue/209.png"
+        },
+        {
+          "id": "2019-enterprise-blue-210",
+          "name": "直线（1.5pt）",
+          "url": "/icon-packs/2019-enterprise-blue/210.png"
+        },
+        {
+          "id": "2019-enterprise-blue-211",
+          "name": "虚线（0.75pt）",
+          "url": "/icon-packs/2019-enterprise-blue/211.png"
+        },
+        {
+          "id": "2019-enterprise-blue-212",
+          "name": "PBX C&CO8",
+          "url": "/icon-packs/2019-enterprise-blue/212.png"
+        },
+        {
+          "id": "2019-enterprise-blue-213",
+          "name": "微波",
+          "url": "/icon-packs/2019-enterprise-blue/213.png"
+        },
+        {
+          "id": "2019-enterprise-blue-214",
+          "name": "MSCG多业务控制网关",
+          "url": "/icon-packs/2019-enterprise-blue/214.png"
+        },
+        {
+          "id": "2019-enterprise-blue-215",
+          "name": "BRAS",
+          "url": "/icon-packs/2019-enterprise-blue/215.png"
+        },
+        {
+          "id": "2019-enterprise-blue-216",
+          "name": "DSLAM",
+          "url": "/icon-packs/2019-enterprise-blue/216.png"
+        },
+        {
+          "id": "2019-enterprise-blue-217",
+          "name": "无线网桥",
+          "url": "/icon-packs/2019-enterprise-blue/217.png"
+        },
+        {
+          "id": "2019-enterprise-blue-218",
+          "name": "CSC3300",
+          "url": "/icon-packs/2019-enterprise-blue/218.png"
+        },
+        {
+          "id": "2019-enterprise-blue-219",
+          "name": "NT",
+          "url": "/icon-packs/2019-enterprise-blue/219.png"
+        },
+        {
+          "id": "2019-enterprise-blue-220",
+          "name": "企业分支",
+          "url": "/icon-packs/2019-enterprise-blue/220.png"
+        },
+        {
+          "id": "2019-enterprise-blue-221",
+          "name": "安全区域",
+          "url": "/icon-packs/2019-enterprise-blue/221.png"
+        },
+        {
+          "id": "2019-enterprise-blue-222",
+          "name": "分光器",
+          "url": "/icon-packs/2019-enterprise-blue/222.png"
+        },
+        {
+          "id": "2019-enterprise-blue-223",
+          "name": "NG MSAN/MA56/OLT",
+          "url": "/icon-packs/2019-enterprise-blue/223.png"
+        },
+        {
+          "id": "2019-enterprise-blue-224",
+          "name": "HUB",
+          "url": "/icon-packs/2019-enterprise-blue/224.png"
+        },
+        {
+          "id": "2019-enterprise-blue-225",
+          "name": "组网图图标",
+          "url": "/icon-packs/2019-enterprise-blue/225.png"
+        },
+        {
+          "id": "2019-enterprise-blue-226",
+          "name": "组织结构图图标",
+          "url": "/icon-packs/2019-enterprise-blue/226.png"
+        },
+        {
+          "id": "2019-enterprise-blue-227",
+          "name": "架构图图标",
+          "url": "/icon-packs/2019-enterprise-blue/227.png"
+        },
+        {
+          "id": "2019-enterprise-blue-228",
+          "name": "模型图图标",
+          "url": "/icon-packs/2019-enterprise-blue/228.png"
+        },
+        {
+          "id": "2019-enterprise-blue-229",
+          "name": "示意图图标",
+          "url": "/icon-packs/2019-enterprise-blue/229.png"
+        },
+        {
+          "id": "2019-enterprise-blue-230",
+          "name": "流程图图标",
+          "url": "/icon-packs/2019-enterprise-blue/230.png"
+        },
+        {
+          "id": "2019-enterprise-blue-231",
+          "name": "推荐色板",
+          "url": "/icon-packs/2019-enterprise-blue/231.png"
+        },
+        {
+          "id": "2019-enterprise-blue-232",
+          "name": "MME/SGW/RNC",
+          "url": "/icon-packs/2019-enterprise-blue/232.png"
+        },
+        {
+          "id": "2019-enterprise-blue-233",
+          "name": "NE1",
+          "url": "/icon-packs/2019-enterprise-blue/233.png"
+        },
+        {
+          "id": "2019-enterprise-blue-234",
+          "name": "OLA",
+          "url": "/icon-packs/2019-enterprise-blue/234.png"
+        },
+        {
+          "id": "2019-enterprise-blue-235",
+          "name": "SBC",
+          "url": "/icon-packs/2019-enterprise-blue/235.png"
+        },
+        {
+          "id": "2019-enterprise-blue-236",
+          "name": "IPPBX",
+          "url": "/icon-packs/2019-enterprise-blue/236.png"
+        },
+        {
+          "id": "2019-enterprise-blue-237",
+          "name": "IAD",
+          "url": "/icon-packs/2019-enterprise-blue/237.png"
+        },
+        {
+          "id": "2019-enterprise-blue-238",
+          "name": "报站器",
+          "url": "/icon-packs/2019-enterprise-blue/238.png"
+        },
+        {
+          "id": "2019-enterprise-blue-239",
+          "name": "OSP单板",
+          "url": "/icon-packs/2019-enterprise-blue/239.png"
+        },
+        {
+          "id": "2019-enterprise-blue-240",
+          "name": "DCC",
+          "url": "/icon-packs/2019-enterprise-blue/240.png"
+        },
+        {
+          "id": "2019-enterprise-blue-241",
+          "name": "框表",
+          "url": "/icon-packs/2019-enterprise-blue/241.png"
+        },
+        {
+          "id": "2019-enterprise-blue-242",
+          "name": "电梯",
+          "url": "/icon-packs/2019-enterprise-blue/242.png"
+        },
+        {
+          "id": "2019-enterprise-blue-243",
+          "name": "通用路由器1",
+          "url": "/icon-packs/2019-enterprise-blue/243.png"
+        },
+        {
+          "id": "2019-enterprise-blue-244",
+          "name": "OSS",
+          "url": "/icon-packs/2019-enterprise-blue/244.png"
+        },
+        {
+          "id": "2019-enterprise-blue-245",
+          "name": "NFVO",
+          "url": "/icon-packs/2019-enterprise-blue/245.png"
+        },
+        {
+          "id": "2019-enterprise-blue-246",
+          "name": "Secmanager",
+          "url": "/icon-packs/2019-enterprise-blue/246.png"
+        },
+        {
+          "id": "2019-enterprise-blue-247",
+          "name": "CIS",
+          "url": "/icon-packs/2019-enterprise-blue/247.png"
+        },
+        {
+          "id": "2019-enterprise-blue-248",
+          "name": "SR-IOV+VM",
+          "url": "/icon-packs/2019-enterprise-blue/248.png"
+        },
+        {
+          "id": "2019-enterprise-blue-249",
+          "name": "故障",
+          "url": "/icon-packs/2019-enterprise-blue/249.png"
+        }
+      ]
+    },
+    {
+      "id": "sce-wlan-blue",
+      "name": "Enterprise_Networking_Product_Icons_S&CE&WLAN(Blue)",
+      "source": "builtin",
+      "icons": [
+        {
+          "id": "sce-wlan-blue-1",
+          "name": "通用交换机",
+          "url": "/icon-packs/sce-wlan-blue/001.png"
+        },
+        {
+          "id": "sce-wlan-blue-2",
+          "name": "通用交换机故障",
+          "url": "/icon-packs/sce-wlan-blue/002.png"
+        },
+        {
+          "id": "sce-wlan-blue-3",
+          "name": "核心交换机",
+          "url": "/icon-packs/sce-wlan-blue/003.png"
+        },
+        {
+          "id": "sce-wlan-blue-4",
+          "name": "核心交换机故障",
+          "url": "/icon-packs/sce-wlan-blue/004.png"
+        },
+        {
+          "id": "sce-wlan-blue-5",
+          "name": "汇聚交换机",
+          "url": "/icon-packs/sce-wlan-blue/005.png"
+        },
+        {
+          "id": "sce-wlan-blue-6",
+          "name": "汇聚交换机故障",
+          "url": "/icon-packs/sce-wlan-blue/006.png"
+        },
+        {
+          "id": "sce-wlan-blue-7",
+          "name": "接入交换机",
+          "url": "/icon-packs/sce-wlan-blue/007.png"
+        },
+        {
+          "id": "sce-wlan-blue-8",
+          "name": "接入交换机故障",
+          "url": "/icon-packs/sce-wlan-blue/008.png"
+        },
+        {
+          "id": "sce-wlan-blue-9",
+          "name": "CE12800交换机",
+          "url": "/icon-packs/sce-wlan-blue/009.png"
+        },
+        {
+          "id": "sce-wlan-blue-10",
+          "name": "CE12800交换机故障",
+          "url": "/icon-packs/sce-wlan-blue/010.png"
+        },
+        {
+          "id": "sce-wlan-blue-11",
+          "name": "TOR交换机",
+          "url": "/icon-packs/sce-wlan-blue/011.png"
+        },
+        {
+          "id": "sce-wlan-blue-12",
+          "name": "TOR交换机故障",
+          "url": "/icon-packs/sce-wlan-blue/012.png"
+        },
+        {
+          "id": "sce-wlan-blue-13",
+          "name": "AC",
+          "url": "/icon-packs/sce-wlan-blue/013.png"
+        },
+        {
+          "id": "sce-wlan-blue-14",
+          "name": "AC故障",
+          "url": "/icon-packs/sce-wlan-blue/014.png"
+        },
+        {
+          "id": "sce-wlan-blue-15",
+          "name": "AP",
+          "url": "/icon-packs/sce-wlan-blue/015.png"
+        },
+        {
+          "id": "sce-wlan-blue-16",
+          "name": "AP故障",
+          "url": "/icon-packs/sce-wlan-blue/016.png"
+        },
+        {
+          "id": "sce-wlan-blue-17",
+          "name": "云AP",
+          "url": "/icon-packs/sce-wlan-blue/017.png"
+        },
+        {
+          "id": "sce-wlan-blue-18",
+          "name": "云中心AP",
+          "url": "/icon-packs/sce-wlan-blue/018.png"
+        },
+        {
+          "id": "sce-wlan-blue-19",
+          "name": "中心AP",
+          "url": "/icon-packs/sce-wlan-blue/019.png"
+        },
+        {
+          "id": "sce-wlan-blue-20",
+          "name": "云中心AP示意图",
+          "url": "/icon-packs/sce-wlan-blue/020.png"
+        },
+        {
+          "id": "sce-wlan-blue-21",
+          "name": "室内天线",
+          "url": "/icon-packs/sce-wlan-blue/021.png"
+        },
+        {
+          "id": "sce-wlan-blue-22",
+          "name": "室外天线",
+          "url": "/icon-packs/sce-wlan-blue/022.png"
+        },
+        {
+          "id": "sce-wlan-blue-23",
+          "name": "天线",
+          "url": "/icon-packs/sce-wlan-blue/023.png"
+        },
+        {
+          "id": "sce-wlan-blue-24",
+          "name": "ACU2",
+          "url": "/icon-packs/sce-wlan-blue/024.png"
+        },
+        {
+          "id": "sce-wlan-blue-25",
+          "name": "NGFW单板",
+          "url": "/icon-packs/sce-wlan-blue/025.png"
+        },
+        {
+          "id": "sce-wlan-blue-26",
+          "name": "SPU单板",
+          "url": "/icon-packs/sce-wlan-blue/026.png"
+        },
+        {
+          "id": "sce-wlan-blue-27",
+          "name": "堆叠交换机",
+          "url": "/icon-packs/sce-wlan-blue/027.png"
+        },
+        {
+          "id": "sce-wlan-blue-28",
+          "name": "堆叠CE交换机",
+          "url": "/icon-packs/sce-wlan-blue/028.png"
+        },
+        {
+          "id": "sce-wlan-blue-29",
+          "name": "堆叠TOR交换机",
+          "url": "/icon-packs/sce-wlan-blue/029.png"
+        },
+        {
+          "id": "sce-wlan-blue-30",
+          "name": "转发器",
+          "url": "/icon-packs/sce-wlan-blue/030.png"
+        },
+        {
+          "id": "sce-wlan-blue-31",
+          "name": "防火墙",
+          "url": "/icon-packs/sce-wlan-blue/031.png"
+        },
+        {
+          "id": "sce-wlan-blue-32",
+          "name": "RRU",
+          "url": "/icon-packs/sce-wlan-blue/032.png"
+        },
+        {
+          "id": "sce-wlan-blue-33",
+          "name": "Beacon设备",
+          "url": "/icon-packs/sce-wlan-blue/033.png"
+        },
+        {
+          "id": "sce-wlan-blue-34",
+          "name": "LAN Switch",
+          "url": "/icon-packs/sce-wlan-blue/034.png"
+        },
+        {
+          "id": "sce-wlan-blue-35",
+          "name": "vSwitch+VM 1",
+          "url": "/icon-packs/sce-wlan-blue/035.png"
+        },
+        {
+          "id": "sce-wlan-blue-36",
+          "name": "vSwitch+VM 2",
+          "url": "/icon-packs/sce-wlan-blue/036.png"
+        },
+        {
+          "id": "sce-wlan-blue-37",
+          "name": "vSwitch 1",
+          "url": "/icon-packs/sce-wlan-blue/037.png"
+        },
+        {
+          "id": "sce-wlan-blue-38",
+          "name": "vSwitch 2",
+          "url": "/icon-packs/sce-wlan-blue/038.png"
+        },
+        {
+          "id": "sce-wlan-blue-39",
+          "name": "VM",
+          "url": "/icon-packs/sce-wlan-blue/039.png"
+        },
+        {
+          "id": "sce-wlan-blue-40",
+          "name": "VM 1",
+          "url": "/icon-packs/sce-wlan-blue/040.png"
+        },
+        {
+          "id": "sce-wlan-blue-41",
+          "name": "VM 2",
+          "url": "/icon-packs/sce-wlan-blue/041.png"
+        },
+        {
+          "id": "sce-wlan-blue-42",
+          "name": "VM 3",
+          "url": "/icon-packs/sce-wlan-blue/042.png"
+        },
+        {
+          "id": "sce-wlan-blue-43",
+          "name": "VM 4",
+          "url": "/icon-packs/sce-wlan-blue/043.png"
+        },
+        {
+          "id": "sce-wlan-blue-44",
+          "name": "VS 1",
+          "url": "/icon-packs/sce-wlan-blue/044.png"
+        },
+        {
+          "id": "sce-wlan-blue-45",
+          "name": "VS 2",
+          "url": "/icon-packs/sce-wlan-blue/045.png"
+        },
+        {
+          "id": "sce-wlan-blue-46",
+          "name": "VS 3",
+          "url": "/icon-packs/sce-wlan-blue/046.png"
+        },
+        {
+          "id": "sce-wlan-blue-47",
+          "name": "VS 4",
+          "url": "/icon-packs/sce-wlan-blue/047.png"
+        },
+        {
+          "id": "sce-wlan-blue-48",
+          "name": "通用服务器",
+          "url": "/icon-packs/sce-wlan-blue/048.png"
+        },
+        {
+          "id": "sce-wlan-blue-49",
+          "name": "邮件服务器",
+          "url": "/icon-packs/sce-wlan-blue/049.png"
+        },
+        {
+          "id": "sce-wlan-blue-50",
+          "name": "打印服务器",
+          "url": "/icon-packs/sce-wlan-blue/050.png"
+        },
+        {
+          "id": "sce-wlan-blue-51",
+          "name": "FTP服务器",
+          "url": "/icon-packs/sce-wlan-blue/051.png"
+        },
+        {
+          "id": "sce-wlan-blue-52",
+          "name": "日志告警服务器",
+          "url": "/icon-packs/sce-wlan-blue/052.png"
+        },
+        {
+          "id": "sce-wlan-blue-53",
+          "name": "存储服务器",
+          "url": "/icon-packs/sce-wlan-blue/053.png"
+        },
+        {
+          "id": "sce-wlan-blue-54",
+          "name": "组播服务器",
+          "url": "/icon-packs/sce-wlan-blue/054.png"
+        },
+        {
+          "id": "sce-wlan-blue-55",
+          "name": "SOC服务器",
+          "url": "/icon-packs/sce-wlan-blue/055.png"
+        },
+        {
+          "id": "sce-wlan-blue-56",
+          "name": "计费服务器",
+          "url": "/icon-packs/sce-wlan-blue/056.png"
+        },
+        {
+          "id": "sce-wlan-blue-57",
+          "name": "Web服务器",
+          "url": "/icon-packs/sce-wlan-blue/057.png"
+        },
+        {
+          "id": "sce-wlan-blue-58",
+          "name": "RADIUS服务器",
+          "url": "/icon-packs/sce-wlan-blue/058.png"
+        },
+        {
+          "id": "sce-wlan-blue-59",
+          "name": "DHCP服务器",
+          "url": "/icon-packs/sce-wlan-blue/059.png"
+        },
+        {
+          "id": "sce-wlan-blue-60",
+          "name": "数据库",
+          "url": "/icon-packs/sce-wlan-blue/060.png"
+        },
+        {
+          "id": "sce-wlan-blue-61",
+          "name": "存储阵列",
+          "url": "/icon-packs/sce-wlan-blue/061.png"
+        },
+        {
+          "id": "sce-wlan-blue-62",
+          "name": "装在机柜中的存储阵列",
+          "url": "/icon-packs/sce-wlan-blue/062.png"
+        },
+        {
+          "id": "sce-wlan-blue-63",
+          "name": "安全策略服务器",
+          "url": "/icon-packs/sce-wlan-blue/063.png"
+        },
+        {
+          "id": "sce-wlan-blue-64",
+          "name": "软件服务器",
+          "url": "/icon-packs/sce-wlan-blue/064.png"
+        },
+        {
+          "id": "sce-wlan-blue-65",
+          "name": "云计算",
+          "url": "/icon-packs/sce-wlan-blue/065.png"
+        },
+        {
+          "id": "sce-wlan-blue-66",
+          "name": "封闭网络",
+          "url": "/icon-packs/sce-wlan-blue/066.png"
+        },
+        {
+          "id": "sce-wlan-blue-67",
+          "name": "开放网络",
+          "url": "/icon-packs/sce-wlan-blue/067.png"
+        },
+        {
+          "id": "sce-wlan-blue-68",
+          "name": "数据中心",
+          "url": "/icon-packs/sce-wlan-blue/068.png"
+        },
+        {
+          "id": "sce-wlan-blue-69",
+          "name": "云管理平台",
+          "url": "/icon-packs/sce-wlan-blue/069.png"
+        },
+        {
+          "id": "sce-wlan-blue-70",
+          "name": "业务型无线虚链路",
+          "url": "/icon-packs/sce-wlan-blue/070.png"
+        },
+        {
+          "id": "sce-wlan-blue-71",
+          "name": "管理型无线虚链路",
+          "url": "/icon-packs/sce-wlan-blue/071.png"
+        },
+        {
+          "id": "sce-wlan-blue-72",
+          "name": "故障链路",
+          "url": "/icon-packs/sce-wlan-blue/072.png"
+        },
+        {
+          "id": "sce-wlan-blue-73",
+          "name": "无线网桥",
+          "url": "/icon-packs/sce-wlan-blue/073.png"
+        },
+        {
+          "id": "sce-wlan-blue-74",
+          "name": "无线网卡",
+          "url": "/icon-packs/sce-wlan-blue/074.png"
+        },
+        {
+          "id": "sce-wlan-blue-75",
+          "name": "通用网管",
+          "url": "/icon-packs/sce-wlan-blue/075.png"
+        },
+        {
+          "id": "sce-wlan-blue-76",
+          "name": "内网小型网管",
+          "url": "/icon-packs/sce-wlan-blue/076.png"
+        },
+        {
+          "id": "sce-wlan-blue-77",
+          "name": "大型网管",
+          "url": "/icon-packs/sce-wlan-blue/077.png"
+        },
+        {
+          "id": "sce-wlan-blue-78",
+          "name": "管理员",
+          "url": "/icon-packs/sce-wlan-blue/078.png"
+        },
+        {
+          "id": "sce-wlan-blue-79",
+          "name": "网络管理员",
+          "url": "/icon-packs/sce-wlan-blue/079.png"
+        },
+        {
+          "id": "sce-wlan-blue-80",
+          "name": "虚拟化管理平台",
+          "url": "/icon-packs/sce-wlan-blue/080.png"
+        },
+        {
+          "id": "sce-wlan-blue-81",
+          "name": "Agile controller",
+          "url": "/icon-packs/sce-wlan-blue/081.png"
+        },
+        {
+          "id": "sce-wlan-blue-82",
+          "name": "个人网络用户",
+          "url": "/icon-packs/sce-wlan-blue/082.png"
+        },
+        {
+          "id": "sce-wlan-blue-83",
+          "name": "企业网络用户",
+          "url": "/icon-packs/sce-wlan-blue/083.png"
+        },
+        {
+          "id": "sce-wlan-blue-84",
+          "name": "WAN",
+          "url": "/icon-packs/sce-wlan-blue/084.png"
+        },
+        {
+          "id": "sce-wlan-blue-85",
+          "name": "PSTN",
+          "url": "/icon-packs/sce-wlan-blue/085.png"
+        },
+        {
+          "id": "sce-wlan-blue-86",
+          "name": "LAN",
+          "url": "/icon-packs/sce-wlan-blue/086.png"
+        },
+        {
+          "id": "sce-wlan-blue-87",
+          "name": "Internet",
+          "url": "/icon-packs/sce-wlan-blue/087.png"
+        },
+        {
+          "id": "sce-wlan-blue-88",
+          "name": "IP",
+          "url": "/icon-packs/sce-wlan-blue/088.png"
+        },
+        {
+          "id": "sce-wlan-blue-89",
+          "name": "SAN",
+          "url": "/icon-packs/sce-wlan-blue/089.png"
+        },
+        {
+          "id": "sce-wlan-blue-90",
+          "name": "网络云1",
+          "url": "/icon-packs/sce-wlan-blue/090.png"
+        },
+        {
+          "id": "sce-wlan-blue-91",
+          "name": "网络云2",
+          "url": "/icon-packs/sce-wlan-blue/091.png"
+        },
+        {
+          "id": "sce-wlan-blue-92",
+          "name": "网络云3",
+          "url": "/icon-packs/sce-wlan-blue/092.png"
+        },
+        {
+          "id": "sce-wlan-blue-93",
+          "name": "网络云4",
+          "url": "/icon-packs/sce-wlan-blue/093.png"
+        },
+        {
+          "id": "sce-wlan-blue-94",
+          "name": "信号传输",
+          "url": "/icon-packs/sce-wlan-blue/094.png"
+        },
+        {
+          "id": "sce-wlan-blue-95",
+          "name": "WiFi信号",
+          "url": "/icon-packs/sce-wlan-blue/095.png"
+        },
+        {
+          "id": "sce-wlan-blue-96",
+          "name": "办公楼",
+          "url": "/icon-packs/sce-wlan-blue/096.png"
+        },
+        {
+          "id": "sce-wlan-blue-97",
+          "name": "银行",
+          "url": "/icon-packs/sce-wlan-blue/097.png"
+        },
+        {
+          "id": "sce-wlan-blue-98",
+          "name": "公安局",
+          "url": "/icon-packs/sce-wlan-blue/098.png"
+        },
+        {
+          "id": "sce-wlan-blue-99",
+          "name": "公检法",
+          "url": "/icon-packs/sce-wlan-blue/099.png"
+        },
+        {
+          "id": "sce-wlan-blue-100",
+          "name": "教育",
+          "url": "/icon-packs/sce-wlan-blue/100.png"
+        },
+        {
+          "id": "sce-wlan-blue-101",
+          "name": "贸易",
+          "url": "/icon-packs/sce-wlan-blue/101.png"
+        },
+        {
+          "id": "sce-wlan-blue-102",
+          "name": "交通",
+          "url": "/icon-packs/sce-wlan-blue/102.png"
+        },
+        {
+          "id": "sce-wlan-blue-103",
+          "name": "电力",
+          "url": "/icon-packs/sce-wlan-blue/103.png"
+        },
+        {
+          "id": "sce-wlan-blue-104",
+          "name": "公共事业",
+          "url": "/icon-packs/sce-wlan-blue/104.png"
+        },
+        {
+          "id": "sce-wlan-blue-105",
+          "name": "零售业",
+          "url": "/icon-packs/sce-wlan-blue/105.png"
+        },
+        {
+          "id": "sce-wlan-blue-106",
+          "name": "金融",
+          "url": "/icon-packs/sce-wlan-blue/106.png"
+        },
+        {
+          "id": "sce-wlan-blue-107",
+          "name": "制造业",
+          "url": "/icon-packs/sce-wlan-blue/107.png"
+        },
+        {
+          "id": "sce-wlan-blue-108",
+          "name": "政府",
+          "url": "/icon-packs/sce-wlan-blue/108.png"
+        },
+        {
+          "id": "sce-wlan-blue-109",
+          "name": "商业中心",
+          "url": "/icon-packs/sce-wlan-blue/109.png"
+        },
+        {
+          "id": "sce-wlan-blue-110",
+          "name": "企业",
+          "url": "/icon-packs/sce-wlan-blue/110.png"
+        },
+        {
+          "id": "sce-wlan-blue-111",
+          "name": "酒店",
+          "url": "/icon-packs/sce-wlan-blue/111.png"
+        },
+        {
+          "id": "sce-wlan-blue-112",
+          "name": "小区",
+          "url": "/icon-packs/sce-wlan-blue/112.png"
+        },
+        {
+          "id": "sce-wlan-blue-113",
+          "name": "分支办公室",
+          "url": "/icon-packs/sce-wlan-blue/113.png"
+        },
+        {
+          "id": "sce-wlan-blue-114",
+          "name": "能源行业",
+          "url": "/icon-packs/sce-wlan-blue/114.png"
+        },
+        {
+          "id": "sce-wlan-blue-115",
+          "name": "ATM",
+          "url": "/icon-packs/sce-wlan-blue/115.png"
+        },
+        {
+          "id": "sce-wlan-blue-116",
+          "name": "住宅",
+          "url": "/icon-packs/sce-wlan-blue/116.png"
+        },
+        {
+          "id": "sce-wlan-blue-117",
+          "name": "DPI",
+          "url": "/icon-packs/sce-wlan-blue/117.png"
+        },
+        {
+          "id": "sce-wlan-blue-118",
+          "name": "IPTV",
+          "url": "/icon-packs/sce-wlan-blue/118.png"
+        },
+        {
+          "id": "sce-wlan-blue-119",
+          "name": "Modem",
+          "url": "/icon-packs/sce-wlan-blue/119.png"
+        },
+        {
+          "id": "sce-wlan-blue-120",
+          "name": "STB",
+          "url": "/icon-packs/sce-wlan-blue/120.png"
+        },
+        {
+          "id": "sce-wlan-blue-121",
+          "name": "AeroScoutTag",
+          "url": "/icon-packs/sce-wlan-blue/121.png"
+        },
+        {
+          "id": "sce-wlan-blue-122",
+          "name": "BITS",
+          "url": "/icon-packs/sce-wlan-blue/122.png"
+        },
+        {
+          "id": "sce-wlan-blue-123",
+          "name": "HUB",
+          "url": "/icon-packs/sce-wlan-blue/123.png"
+        },
+        {
+          "id": "sce-wlan-blue-124",
+          "name": "IPS",
+          "url": "/icon-packs/sce-wlan-blue/124.png"
+        },
+        {
+          "id": "sce-wlan-blue-125",
+          "name": "分光器",
+          "url": "/icon-packs/sce-wlan-blue/125.png"
+        },
+        {
+          "id": "sce-wlan-blue-126",
+          "name": "负载均衡器",
+          "url": "/icon-packs/sce-wlan-blue/126.png"
+        },
+        {
+          "id": "sce-wlan-blue-127",
+          "name": "MSCG多业务控制网关",
+          "url": "/icon-packs/sce-wlan-blue/127.png"
+        },
+        {
+          "id": "sce-wlan-blue-128",
+          "name": "MA5200/BRAS",
+          "url": "/icon-packs/sce-wlan-blue/128.png"
+        },
+        {
+          "id": "sce-wlan-blue-129",
+          "name": "地铁车头(右)",
+          "url": "/icon-packs/sce-wlan-blue/129.png"
+        },
+        {
+          "id": "sce-wlan-blue-130",
+          "name": "地铁车头(左)",
+          "url": "/icon-packs/sce-wlan-blue/130.png"
+        },
+        {
+          "id": "sce-wlan-blue-131",
+          "name": "出差员工",
+          "url": "/icon-packs/sce-wlan-blue/131.png"
+        },
+        {
+          "id": "sce-wlan-blue-132",
+          "name": "老板",
+          "url": "/icon-packs/sce-wlan-blue/132.png"
+        },
+        {
+          "id": "sce-wlan-blue-133",
+          "name": "民警",
+          "url": "/icon-packs/sce-wlan-blue/133.png"
+        },
+        {
+          "id": "sce-wlan-blue-134",
+          "name": "网络摄像头",
+          "url": "/icon-packs/sce-wlan-blue/134.png"
+        },
+        {
+          "id": "sce-wlan-blue-135",
+          "name": "摄像头",
+          "url": "/icon-packs/sce-wlan-blue/135.png"
+        },
+        {
+          "id": "sce-wlan-blue-136",
+          "name": "光纤",
+          "url": "/icon-packs/sce-wlan-blue/136.png"
+        },
+        {
+          "id": "sce-wlan-blue-137",
+          "name": "隧  道",
+          "url": "/icon-packs/sce-wlan-blue/137.png"
+        },
+        {
+          "id": "sce-wlan-blue-138",
+          "name": "Queue（队列）",
+          "url": "/icon-packs/sce-wlan-blue/138.png"
+        },
+        {
+          "id": "sce-wlan-blue-139",
+          "name": "Packet（报文）",
+          "url": "/icon-packs/sce-wlan-blue/139.png"
+        },
+        {
+          "id": "sce-wlan-blue-140",
+          "name": "Queue+packet",
+          "url": "/icon-packs/sce-wlan-blue/140.png"
+        },
+        {
+          "id": "sce-wlan-blue-141",
+          "name": "地铁",
+          "url": "/icon-packs/sce-wlan-blue/141.png"
+        },
+        {
+          "id": "sce-wlan-blue-142",
+          "name": "通道",
+          "url": "/icon-packs/sce-wlan-blue/142.png"
+        },
+        {
+          "id": "sce-wlan-blue-143",
+          "name": "研发部",
+          "url": "/icon-packs/sce-wlan-blue/143.png"
+        },
+        {
+          "id": "sce-wlan-blue-144",
+          "name": "市场部",
+          "url": "/icon-packs/sce-wlan-blue/144.png"
+        },
+        {
+          "id": "sce-wlan-blue-145",
+          "name": "行政部",
+          "url": "/icon-packs/sce-wlan-blue/145.png"
+        },
+        {
+          "id": "sce-wlan-blue-146",
+          "name": "DSLAM",
+          "url": "/icon-packs/sce-wlan-blue/146.png"
+        },
+        {
+          "id": "sce-wlan-blue-147",
+          "name": "UMG",
+          "url": "/icon-packs/sce-wlan-blue/147.png"
+        },
+        {
+          "id": "sce-wlan-blue-148",
+          "name": "CX城域业务平台",
+          "url": "/icon-packs/sce-wlan-blue/148.png"
+        },
+        {
+          "id": "sce-wlan-blue-149",
+          "name": "Node",
+          "url": "/icon-packs/sce-wlan-blue/149.png"
+        },
+        {
+          "id": "sce-wlan-blue-150",
+          "name": "MME/SGW",
+          "url": "/icon-packs/sce-wlan-blue/150.png"
+        },
+        {
+          "id": "sce-wlan-blue-151",
+          "name": "防病毒专家系统",
+          "url": "/icon-packs/sce-wlan-blue/151.png"
+        },
+        {
+          "id": "sce-wlan-blue-152",
+          "name": "测试仪",
+          "url": "/icon-packs/sce-wlan-blue/152.png"
+        },
+        {
+          "id": "sce-wlan-blue-153",
+          "name": "基站",
+          "url": "/icon-packs/sce-wlan-blue/153.png"
+        },
+        {
+          "id": "sce-wlan-blue-154",
+          "name": "通用路由器",
+          "url": "/icon-packs/sce-wlan-blue/154.png"
+        },
+        {
+          "id": "sce-wlan-blue-155",
+          "name": "核心路由器",
+          "url": "/icon-packs/sce-wlan-blue/155.png"
+        },
+        {
+          "id": "sce-wlan-blue-156",
+          "name": "直线（1.5pt）",
+          "url": "/icon-packs/sce-wlan-blue/156.png"
+        },
+        {
+          "id": "sce-wlan-blue-157",
+          "name": "虚线（0.75pt）",
+          "url": "/icon-packs/sce-wlan-blue/157.png"
+        },
+        {
+          "id": "sce-wlan-blue-158",
+          "name": "箭头线（0.75pt）",
+          "url": "/icon-packs/sce-wlan-blue/158.png"
+        },
+        {
+          "id": "sce-wlan-blue-159",
+          "name": "APPLE终端",
+          "url": "/icon-packs/sce-wlan-blue/159.png"
+        },
+        {
+          "id": "sce-wlan-blue-160",
+          "name": "蓝 牙",
+          "url": "/icon-packs/sce-wlan-blue/160.png"
+        },
+        {
+          "id": "sce-wlan-blue-161",
+          "name": "可视电话硬终端",
+          "url": "/icon-packs/sce-wlan-blue/161.png"
+        },
+        {
+          "id": "sce-wlan-blue-162",
+          "name": "Wi-Fi",
+          "url": "/icon-packs/sce-wlan-blue/162.png"
+        },
+        {
+          "id": "sce-wlan-blue-163",
+          "name": "显示屏",
+          "url": "/icon-packs/sce-wlan-blue/163.png"
+        },
+        {
+          "id": "sce-wlan-blue-164",
+          "name": "平板",
+          "url": "/icon-packs/sce-wlan-blue/164.png"
+        },
+        {
+          "id": "sce-wlan-blue-165",
+          "name": "RFID",
+          "url": "/icon-packs/sce-wlan-blue/165.png"
+        },
+        {
+          "id": "sce-wlan-blue-166",
+          "name": "手机",
+          "url": "/icon-packs/sce-wlan-blue/166.png"
+        },
+        {
+          "id": "sce-wlan-blue-167",
+          "name": "SIM卡",
+          "url": "/icon-packs/sce-wlan-blue/167.png"
+        },
+        {
+          "id": "sce-wlan-blue-168",
+          "name": "传真机",
+          "url": "/icon-packs/sce-wlan-blue/168.png"
+        },
+        {
+          "id": "sce-wlan-blue-169",
+          "name": "数码相机",
+          "url": "/icon-packs/sce-wlan-blue/169.png"
+        },
+        {
+          "id": "sce-wlan-blue-170",
+          "name": "笔记本电脑",
+          "url": "/icon-packs/sce-wlan-blue/170.png"
+        },
+        {
+          "id": "sce-wlan-blue-171",
+          "name": "电视机",
+          "url": "/icon-packs/sce-wlan-blue/171.png"
+        },
+        {
+          "id": "sce-wlan-blue-172",
+          "name": "复印机",
+          "url": "/icon-packs/sce-wlan-blue/172.png"
+        },
+        {
+          "id": "sce-wlan-blue-173",
+          "name": "音箱",
+          "url": "/icon-packs/sce-wlan-blue/173.png"
+        },
+        {
+          "id": "sce-wlan-blue-174",
+          "name": "电话",
+          "url": "/icon-packs/sce-wlan-blue/174.png"
+        },
+        {
+          "id": "sce-wlan-blue-175",
+          "name": "IP电话",
+          "url": "/icon-packs/sce-wlan-blue/175.png"
+        },
+        {
+          "id": "sce-wlan-blue-176",
+          "name": "打印机",
+          "url": "/icon-packs/sce-wlan-blue/176.png"
+        },
+        {
+          "id": "sce-wlan-blue-177",
+          "name": "多媒体软终端",
+          "url": "/icon-packs/sce-wlan-blue/177.png"
+        },
+        {
+          "id": "sce-wlan-blue-178",
+          "name": "PC",
+          "url": "/icon-packs/sce-wlan-blue/178.png"
+        }
+      ]
+    },
+    {
+      "id": "security-blue",
+      "name": "Enterprise_Networking_Product_Icons_Security(Blue)",
+      "source": "builtin",
+      "icons": [
+        {
+          "id": "security-blue-1",
+          "name": "防火墙",
+          "url": "/icon-packs/security-blue/001.png"
+        },
+        {
+          "id": "security-blue-2",
+          "name": "虚拟防火墙",
+          "url": "/icon-packs/security-blue/002.png"
+        },
+        {
+          "id": "security-blue-3",
+          "name": "HiSec Insight",
+          "url": "/icon-packs/security-blue/003.png"
+        },
+        {
+          "id": "security-blue-4",
+          "name": "CIS产品",
+          "url": "/icon-packs/security-blue/004.png"
+        },
+        {
+          "id": "security-blue-5",
+          "name": "NIP产品",
+          "url": "/icon-packs/security-blue/005.png"
+        },
+        {
+          "id": "security-blue-6",
+          "name": "ASG产品",
+          "url": "/icon-packs/security-blue/006.png"
+        },
+        {
+          "id": "security-blue-7",
+          "name": "SVN产品",
+          "url": "/icon-packs/security-blue/007.png"
+        },
+        {
+          "id": "security-blue-8",
+          "name": "Anti-DDoS产品 -清洗设备&检测设备",
+          "url": "/icon-packs/security-blue/008.png"
+        },
+        {
+          "id": "security-blue-9",
+          "name": "ATIC",
+          "url": "/icon-packs/security-blue/009.png"
+        },
+        {
+          "id": "security-blue-10",
+          "name": "FireHunter 沙箱产品",
+          "url": "/icon-packs/security-blue/010.png"
+        },
+        {
+          "id": "security-blue-11",
+          "name": "NFA设备，Netflow设备 .13",
+          "url": "/icon-packs/security-blue/011.png"
+        },
+        {
+          "id": "security-blue-12",
+          "name": "AnyOffice客户端",
+          "url": "/icon-packs/security-blue/012.png"
+        },
+        {
+          "id": "security-blue-13",
+          "name": "短信猫",
+          "url": "/icon-packs/security-blue/013.png"
+        },
+        {
+          "id": "security-blue-14",
+          "name": "流量探针",
+          "url": "/icon-packs/security-blue/014.png"
+        },
+        {
+          "id": "security-blue-15",
+          "name": "采集器",
+          "url": "/icon-packs/security-blue/015.png"
+        },
+        {
+          "id": "security-blue-16",
+          "name": "分析器",
+          "url": "/icon-packs/security-blue/016.png"
+        },
+        {
+          "id": "security-blue-17",
+          "name": "elog",
+          "url": "/icon-packs/security-blue/017.png"
+        },
+        {
+          "id": "security-blue-18",
+          "name": "终端探针",
+          "url": "/icon-packs/security-blue/018.png"
+        },
+        {
+          "id": "security-blue-19",
+          "name": "APT攻击",
+          "url": "/icon-packs/security-blue/019.png"
+        },
+        {
+          "id": "security-blue-20",
+          "name": "通用交换机",
+          "url": "/icon-packs/security-blue/020.png"
+        },
+        {
+          "id": "security-blue-21",
+          "name": "核心交换机",
+          "url": "/icon-packs/security-blue/021.png"
+        },
+        {
+          "id": "security-blue-22",
+          "name": "汇聚交换机",
+          "url": "/icon-packs/security-blue/022.png"
+        },
+        {
+          "id": "security-blue-23",
+          "name": "接入交换机",
+          "url": "/icon-packs/security-blue/023.png"
+        },
+        {
+          "id": "security-blue-24",
+          "name": "CE12800交换机",
+          "url": "/icon-packs/security-blue/024.png"
+        },
+        {
+          "id": "security-blue-25",
+          "name": "TOR交换机",
+          "url": "/icon-packs/security-blue/025.png"
+        },
+        {
+          "id": "security-blue-26",
+          "name": "vSwitch",
+          "url": "/icon-packs/security-blue/026.png"
+        },
+        {
+          "id": "security-blue-27",
+          "name": "堆叠交换机",
+          "url": "/icon-packs/security-blue/027.png"
+        },
+        {
+          "id": "security-blue-28",
+          "name": "堆叠CE交换机",
+          "url": "/icon-packs/security-blue/028.png"
+        },
+        {
+          "id": "security-blue-29",
+          "name": "AC",
+          "url": "/icon-packs/security-blue/029.png"
+        },
+        {
+          "id": "security-blue-30",
+          "name": "General-purpose router 通用路由器",
+          "url": "/icon-packs/security-blue/030.png"
+        },
+        {
+          "id": "security-blue-31",
+          "name": "Agile controller",
+          "url": "/icon-packs/security-blue/031.png"
+        },
+        {
+          "id": "security-blue-32",
+          "name": "上级网管",
+          "url": "/icon-packs/security-blue/032.png"
+        },
+        {
+          "id": "security-blue-33",
+          "name": "Network management system 网络管理系统",
+          "url": "/icon-packs/security-blue/033.png"
+        },
+        {
+          "id": "security-blue-34",
+          "name": "操作系统自带 802.1X客户端",
+          "url": "/icon-packs/security-blue/034.png"
+        },
+        {
+          "id": "security-blue-35",
+          "name": "Web浏览器客户端",
+          "url": "/icon-packs/security-blue/035.png"
+        },
+        {
+          "id": "security-blue-36",
+          "name": "eSight网管",
+          "url": "/icon-packs/security-blue/036.png"
+        },
+        {
+          "id": "security-blue-37",
+          "name": "VPN虚拟专用网络",
+          "url": "/icon-packs/security-blue/037.png"
+        },
+        {
+          "id": "security-blue-38",
+          "name": "虚拟网络节点",
+          "url": "/icon-packs/security-blue/038.png"
+        },
+        {
+          "id": "security-blue-39",
+          "name": "通用网管",
+          "url": "/icon-packs/security-blue/039.png"
+        },
+        {
+          "id": "security-blue-40",
+          "name": "AP",
+          "url": "/icon-packs/security-blue/040.png"
+        },
+        {
+          "id": "security-blue-41",
+          "name": "VM",
+          "url": "/icon-packs/security-blue/041.png"
+        },
+        {
+          "id": "security-blue-42",
+          "name": "虚拟化平台",
+          "url": "/icon-packs/security-blue/042.png"
+        },
+        {
+          "id": "security-blue-43",
+          "name": "负载均衡器",
+          "url": "/icon-packs/security-blue/043.png"
+        },
+        {
+          "id": "security-blue-44",
+          "name": "虚拟负载均衡器",
+          "url": "/icon-packs/security-blue/044.png"
+        },
+        {
+          "id": "security-blue-45",
+          "name": "Microsoft Hyper-V",
+          "url": "/icon-packs/security-blue/045.png"
+        },
+        {
+          "id": "security-blue-46",
+          "name": "VMware ESX/ESXi",
+          "url": "/icon-packs/security-blue/046.png"
+        },
+        {
+          "id": "security-blue-47",
+          "name": "KVM",
+          "url": "/icon-packs/security-blue/047.png"
+        },
+        {
+          "id": "security-blue-48",
+          "name": "VMware vCenter",
+          "url": "/icon-packs/security-blue/048.png"
+        },
+        {
+          "id": "security-blue-49",
+          "name": "标准OpenStack(Kilo)云管理平台",
+          "url": "/icon-packs/security-blue/049.png"
+        },
+        {
+          "id": "security-blue-50",
+          "name": "Microsoft System Center",
+          "url": "/icon-packs/security-blue/050.png"
+        },
+        {
+          "id": "security-blue-51",
+          "name": "RNC",
+          "url": "/icon-packs/security-blue/051.png"
+        },
+        {
+          "id": "security-blue-52",
+          "name": "BSC/MSC/MCE",
+          "url": "/icon-packs/security-blue/052.png"
+        },
+        {
+          "id": "security-blue-53",
+          "name": "Internet",
+          "url": "/icon-packs/security-blue/053.png"
+        },
+        {
+          "id": "security-blue-54",
+          "name": "IP",
+          "url": "/icon-packs/security-blue/054.png"
+        },
+        {
+          "id": "security-blue-55",
+          "name": "WAN",
+          "url": "/icon-packs/security-blue/055.png"
+        },
+        {
+          "id": "security-blue-56",
+          "name": "LAN",
+          "url": "/icon-packs/security-blue/056.png"
+        },
+        {
+          "id": "security-blue-57",
+          "name": "网络云1",
+          "url": "/icon-packs/security-blue/057.png"
+        },
+        {
+          "id": "security-blue-58",
+          "name": "网络云3",
+          "url": "/icon-packs/security-blue/058.png"
+        },
+        {
+          "id": "security-blue-59",
+          "name": "网络云2",
+          "url": "/icon-packs/security-blue/059.png"
+        },
+        {
+          "id": "security-blue-60",
+          "name": "网络云4",
+          "url": "/icon-packs/security-blue/060.png"
+        },
+        {
+          "id": "security-blue-61",
+          "name": "信号连接",
+          "url": "/icon-packs/security-blue/061.png"
+        },
+        {
+          "id": "security-blue-62",
+          "name": "通用服务器",
+          "url": "/icon-packs/security-blue/062.png"
+        },
+        {
+          "id": "security-blue-63",
+          "name": "裸金属机",
+          "url": "/icon-packs/security-blue/063.png"
+        },
+        {
+          "id": "security-blue-64",
+          "name": "SOC服务器",
+          "url": "/icon-packs/security-blue/064.png"
+        },
+        {
+          "id": "security-blue-65",
+          "name": "Radius服务器",
+          "url": "/icon-packs/security-blue/065.png"
+        },
+        {
+          "id": "security-blue-66",
+          "name": "认证服务器",
+          "url": "/icon-packs/security-blue/066.png"
+        },
+        {
+          "id": "security-blue-67",
+          "name": "AD服务器",
+          "url": "/icon-packs/security-blue/067.png"
+        },
+        {
+          "id": "security-blue-68",
+          "name": "DHCP服务器",
+          "url": "/icon-packs/security-blue/068.png"
+        },
+        {
+          "id": "security-blue-69",
+          "name": "集群",
+          "url": "/icon-packs/security-blue/069.png"
+        },
+        {
+          "id": "security-blue-70",
+          "name": "打印服务器",
+          "url": "/icon-packs/security-blue/070.png"
+        },
+        {
+          "id": "security-blue-71",
+          "name": "邮件服务（SMC）",
+          "url": "/icon-packs/security-blue/071.png"
+        },
+        {
+          "id": "security-blue-72",
+          "name": "Web服务器",
+          "url": "/icon-packs/security-blue/072.png"
+        },
+        {
+          "id": "security-blue-73",
+          "name": "FTP服务器",
+          "url": "/icon-packs/security-blue/073.png"
+        },
+        {
+          "id": "security-blue-74",
+          "name": "存储服务器",
+          "url": "/icon-packs/security-blue/074.png"
+        },
+        {
+          "id": "security-blue-75",
+          "name": "组播服务器",
+          "url": "/icon-packs/security-blue/075.png"
+        },
+        {
+          "id": "security-blue-76",
+          "name": "存储阵列",
+          "url": "/icon-packs/security-blue/076.png"
+        },
+        {
+          "id": "security-blue-77",
+          "name": "数据库",
+          "url": "/icon-packs/security-blue/077.png"
+        },
+        {
+          "id": "security-blue-78",
+          "name": "Disk Array磁盘柜",
+          "url": "/icon-packs/security-blue/078.png"
+        },
+        {
+          "id": "security-blue-79",
+          "name": "管理员",
+          "url": "/icon-packs/security-blue/079.png"
+        },
+        {
+          "id": "security-blue-80",
+          "name": "云平台管理员",
+          "url": "/icon-packs/security-blue/080.png"
+        },
+        {
+          "id": "security-blue-81",
+          "name": "租户管理员",
+          "url": "/icon-packs/security-blue/081.png"
+        },
+        {
+          "id": "security-blue-82",
+          "name": "个人网络用户",
+          "url": "/icon-packs/security-blue/082.png"
+        },
+        {
+          "id": "security-blue-83",
+          "name": "企业网络用户",
+          "url": "/icon-packs/security-blue/083.png"
+        },
+        {
+          "id": "security-blue-84",
+          "name": "商业中心",
+          "url": "/icon-packs/security-blue/084.png"
+        },
+        {
+          "id": "security-blue-85",
+          "name": "企业",
+          "url": "/icon-packs/security-blue/085.png"
+        },
+        {
+          "id": "security-blue-86",
+          "name": "酒店",
+          "url": "/icon-packs/security-blue/086.png"
+        },
+        {
+          "id": "security-blue-87",
+          "name": "住宅",
+          "url": "/icon-packs/security-blue/087.png"
+        },
+        {
+          "id": "security-blue-88",
+          "name": "小区",
+          "url": "/icon-packs/security-blue/088.png"
+        },
+        {
+          "id": "security-blue-89",
+          "name": "分光器",
+          "url": "/icon-packs/security-blue/089.png"
+        },
+        {
+          "id": "security-blue-90",
+          "name": "出差",
+          "url": "/icon-packs/security-blue/090.png"
+        },
+        {
+          "id": "security-blue-91",
+          "name": "基站",
+          "url": "/icon-packs/security-blue/091.png"
+        },
+        {
+          "id": "security-blue-92",
+          "name": "Queue+packet",
+          "url": "/icon-packs/security-blue/092.png"
+        },
+        {
+          "id": "security-blue-93",
+          "name": "Packet（报文） .66",
+          "url": "/icon-packs/security-blue/093.png"
+        },
+        {
+          "id": "security-blue-94",
+          "name": "Queue（队列）",
+          "url": "/icon-packs/security-blue/094.png"
+        },
+        {
+          "id": "security-blue-95",
+          "name": "IP电话",
+          "url": "/icon-packs/security-blue/095.png"
+        },
+        {
+          "id": "security-blue-96",
+          "name": "PC",
+          "url": "/icon-packs/security-blue/096.png"
+        },
+        {
+          "id": "security-blue-97",
+          "name": "平板",
+          "url": "/icon-packs/security-blue/097.png"
+        },
+        {
+          "id": "security-blue-98",
+          "name": "手机",
+          "url": "/icon-packs/security-blue/098.png"
+        },
+        {
+          "id": "security-blue-99",
+          "name": "笔记本电脑",
+          "url": "/icon-packs/security-blue/099.png"
+        },
+        {
+          "id": "security-blue-100",
+          "name": "隧道",
+          "url": "/icon-packs/security-blue/100.png"
+        },
+        {
+          "id": "security-blue-101",
+          "name": "线1",
+          "url": "/icon-packs/security-blue/101.png"
+        },
+        {
+          "id": "security-blue-102",
+          "name": "线2",
+          "url": "/icon-packs/security-blue/102.png"
+        }
+      ]
+    }
+  ]
+}

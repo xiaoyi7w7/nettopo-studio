@@ -9,7 +9,7 @@ import {
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
 import { buildRackGroups, RackDeviceItem } from '../../core/rackParser';
-import { DEVICE_CATEGORY_META } from '../../core/defaults';
+import { getDeviceCategoryMeta } from '../../core/defaults';
 import { getDeviceSvgDataUri } from '../icons/deviceSvgs';
 import { exportWiringWorkbook } from '../../io/excelExport';
 
@@ -211,7 +211,7 @@ export const RackLayoutView: React.FC = () => {
                           U_HEIGHT - 2,
                           (clampedEnd - clampedStart + 1) * U_HEIGHT - 2
                         );
-                        const meta = DEVICE_CATEGORY_META[device.category];
+                        const meta = getDeviceCategoryMeta(device.category);
                         const isErr = hasConflict || outOfRange;
 
                         return (

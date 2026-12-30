@@ -4,6 +4,7 @@ import {
   Button,
   Checkbox,
   Divider,
+  Empty,
   Input,
   InputNumber,
   message,
@@ -12,17 +13,30 @@ import {
   Select,
   Space,
   Switch,
+  Tabs,
   Tag,
+  Tooltip,
 } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined, SaveOutlined, SettingOutlined } from '@ant-design/icons';
+import {
+  AppstoreOutlined,
+  CloudUploadOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  PlusOutlined,
+  RollbackOutlined,
+  SaveOutlined,
+  SearchOutlined,
+  SettingOutlined,
+} from '@ant-design/icons';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
-import { DEVICE_CATEGORY_META } from '../../core/defaults';
-import { DeviceCategory, DevicePort } from '../../types';
+import { useIconPackStore } from '../../store/useIconPackStore';
+import { getDeviceCategoryMeta } from '../../core/defaults';
+import { BuiltInDeviceCategory, DeviceCategory, DevicePort } from '../../types';
 import { getDeviceSvgDataUri } from '../icons/deviceSvgs';
 import { getDevicePorts, incrementPortName } from '../../core/portGenerator';
 
-const CATEGORY_LIST: DeviceCategory[] = [
+const CATEGORY_LIST: BuiltInDeviceCategory[] = [
   'router',
   'core_switch',
   'switch',
@@ -54,7 +68,23 @@ export const AddNodeModal: React.FC = () => {
   const deletePhysicalLink = useProjectStore((s) => s.deletePhysicalLink);
   const saveDeviceModel = useProjectStore((s) => s.saveDeviceModel);
 
+  const builtinPacks = useIconPackStore((s) => s.builtinPacks);
+  const customPacks = useIconPackStore((s) => s.customPacks);
+  const packsLoading = useIconPackStore((s) => s.loading);
+  const loadPacks = useIconPackStore((s) => s.loadPacks);
+  const importIconPack = useIconPackStore((s) => s.importIconPack);
+  const deleteCustomPack = useIconPackStore((s) => s.deleteCustomPack);
+
   const [category, setCategory] = useState<DeviceCategory>('switch');
+  const [customIcon, setCustomIcon] = useState<string | undefined>(undefined);
+  const [customIconName, setCustomIconName] = useState<string | undefined>(undefined);
+  const [iconTab, setIconTab] = useState<'builtin' | 'external'>('builtin');
+  const [activePackId, setActivePackId] = useState<string>('2019-enterprise-blue');
+  const [iconSearch, setIconSearch] = useState('');
+  const [importPackOpen, setImportPackOpen] = useState(false);
+  const [importPackName, setImportPackName] = useState('');
+  const [importPackFiles, setImportPackFiles] = useState<File[]>([]);
+  const [importingPack, setImportingPack] = useState(false);
   const [name, setName] = useState('接入交换机_01');
   const [count, setCount] = useState(1);
   const [isExternal, setIsExternal] = useState(false);
@@ -75,10 +105,15 @@ export const AddNodeModal: React.FC = () => {
 
   useEffect(() => {
     if (!modalState.open || !currentProject) return;
+    loadPacks();
+    setIconSearch('');
     if (modalState.mode === 'edit' && modalState.editDeviceId) {
       const dev = currentProject.devices.find((d) => d.id === modalState.editDeviceId);
       if (dev) {
         setCategory(dev.category);
+        setCustomIcon(dev.customIcon);
+        setCustomIconName(dev.customIconName);
+        setIconTab(dev.customIcon ? 'external' : 'builtin');
         setName(dev.name);
         setCount(1);
         setIsExternal(!!dev.isExternal);
@@ -94,6 +129,9 @@ export const AddNodeModal: React.FC = () => {
       }
     } else {
       setCategory('switch');
+      setCustomIcon(undefined);
+      setCustomIconName(undefined);
+      setIconTab('builtin');
       const idx = currentProject.devices.length + 1;
       setName(`接入交换机_${String(idx).padStart(2, '0')}`);
       setCount(1);
@@ -109,7 +147,7 @@ export const AddNodeModal: React.FC = () => {
       setPortTemplateId(defaultModel?.id);
       setPorts(defaultModel ? structuredClone(defaultModel.ports) : []);
     }
-  }, [modalState, currentProject]);
+  }, [modalState, currentProject, loadPacks]);
 
   if (!currentProject) return null;
 
@@ -168,6 +206,8 @@ export const AddNodeModal: React.FC = () => {
       updateDevice(modalState.editDeviceId, {
         name: name.trim(),
         category,
+        customIcon,
+        customIconName,
         isExternal,
         location: { room, floor, rack, uPos },
         asset: { brand, model, mgmtIp },
@@ -184,6 +224,8 @@ export const AddNodeModal: React.FC = () => {
         const created = addDevice({
           name: devName,
           category,
+          customIcon,
+          customIconName,
           isExternal,
           location: { room, floor, rack, uPos },
           asset: { brand, model, mgmtIp },
@@ -204,48 +246,296 @@ export const AddNodeModal: React.FC = () => {
     closeModal();
   };
 
+  const allPacks = [...customPacks, ...builtinPacks];
+  const activePack = allPacks.find((p) => p.id === activePackId) ?? allPacks[0];
+  const filteredExternalIcons = (activePack?.icons ?? []).filter((ic) => {
+    const q = iconSearch.trim().toLowerCase();
+    return !q || ic.name.toLowerCase().includes(q);
+  });
+
+  const handleImportPackConfirm = async () => {
+    if (importPackFiles.length === 0) {
+      message.warning('请选择 .zip 图标包或图片文件（PNG / SVG / JPG / WebP）');
+      return;
+    }
+    setImportingPack(true);
+    try {
+      const pack = await importIconPack(importPackName, importPackFiles);
+      setActivePackId(pack.id);
+      setIconTab('external');
+      setImportPackOpen(false);
+      setImportPackName('');
+      setImportPackFiles([]);
+      message.success(`已成功导入外挂图标库「${pack.name}」（共 ${pack.icons.length} 个图标）`);
+    } catch (err) {
+      message.error((err as Error).message);
+    } finally {
+      setImportingPack(false);
+    }
+  };
+
+  const currentMeta = getDeviceCategoryMeta(category);
+
   return (
     <Modal
       title={modalState.mode === 'edit' ? '编辑节点属性与物理接口' : '添加节点 (Add New Node)'}
       open={modalState.open}
-      width={680}
+      width={720}
       onCancel={closeModal}
       onOk={handleOk}
       okText={modalState.mode === 'edit' ? '保存修改' : `添加 ${count} 台节点`}
     >
       <div className="space-y-3 text-xs pt-1">
-        {/* 图标选择条（EVE-NG 模板风格） */}
-        <div>
-          <div className="text-slate-500 mb-1.5">设备类型 / 图标</div>
-          <div className="grid grid-cols-8 gap-1.5">
-            {CATEGORY_LIST.map((cat) => {
-              const meta = DEVICE_CATEGORY_META[cat];
-              const active = category === cat;
-              return (
-                <div
-                  key={cat}
-                  onClick={() => {
-                    setCategory(cat);
-                    if (cat === 'isp_cloud') {
-                      setIsExternal(true);
-                      setUPos('/');
-                    }
-                  }}
-                  className={`flex flex-col items-center p-1.5 rounded-lg border cursor-pointer transition-all ${
-                    active
-                      ? 'border-blue-500 bg-blue-50 shadow-sm'
-                      : 'border-slate-200 hover:border-blue-300'
-                  }`}
-                >
-                  <img src={getDeviceSvgDataUri(cat)} alt={meta.label} className="w-8 h-6" />
-                  <span className="text-[10px] text-slate-600 mt-0.5 truncate w-full text-center">
-                    {meta.shortLabel}
-                  </span>
-                </div>
-              );
-            })}
+        {/* 当前选用图标与类型预览条 */}
+        <div className="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-11 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center p-1 shrink-0">
+              <img
+                src={getDeviceSvgDataUri(category, customIcon)}
+                alt={customIconName || currentMeta.label}
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-semibold text-slate-700">
+                  设备类型：{currentMeta.label}
+                </span>
+                {customIcon ? (
+                  <Tag color="purple" className="m-0 text-[10px]">
+                    外挂图标：{customIconName || '已选用'}
+                  </Tag>
+                ) : (
+                  <Tag color="blue" className="m-0 text-[10px]">
+                    系统自带图标
+                  </Tag>
+                )}
+              </div>
+              <div className="text-[11px] text-slate-400">
+                系统自带图标不满足时，可切换至「外挂图标库」选用或导入自定义图标包
+              </div>
+            </div>
           </div>
+          {customIcon && (
+            <Button
+              size="small"
+              icon={<RollbackOutlined />}
+              onClick={() => {
+                setCustomIcon(undefined);
+                setCustomIconName(undefined);
+              }}
+            >
+              恢复系统图标
+            </Button>
+          )}
         </div>
+
+        {/* 图标选择双 Tab：系统自带图标 / 外挂图标库 */}
+        <Tabs
+          size="small"
+          activeKey={iconTab}
+          onChange={(k) => setIconTab(k as 'builtin' | 'external')}
+          className="mb-0"
+          items={[
+            {
+              key: 'builtin',
+              label: (
+                <span className="text-xs">
+                  <AppstoreOutlined className="mr-1" />
+                  系统自带图标 ({CATEGORY_LIST.length})
+                </span>
+              ),
+              children: (
+                <div className="grid grid-cols-8 gap-1.5 pt-1">
+                  {CATEGORY_LIST.map((cat) => {
+                    const meta = getDeviceCategoryMeta(cat);
+                    const active = category === cat && !customIcon;
+                    return (
+                      <div
+                        key={cat}
+                        onClick={() => {
+                          setCategory(cat);
+                          setCustomIcon(undefined);
+                          setCustomIconName(undefined);
+                          if (cat === 'isp_cloud') {
+                            setIsExternal(true);
+                            setUPos('/');
+                          }
+                        }}
+                        className={`flex flex-col items-center p-1.5 rounded-lg border cursor-pointer transition-all ${
+                          active
+                            ? 'border-blue-500 bg-blue-50 shadow-sm'
+                            : 'border-slate-200 hover:border-blue-300'
+                        }`}
+                      >
+                        <img
+                          src={getDeviceSvgDataUri(cat)}
+                          alt={meta.label}
+                          className="w-8 h-6 object-contain"
+                        />
+                        <span className="text-[10px] text-slate-600 mt-0.5 truncate w-full text-center">
+                          {meta.shortLabel}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ),
+            },
+            {
+              key: 'external',
+              label: (
+                <span className="text-xs">
+                  <CloudUploadOutlined className="mr-1" />
+                  外挂图标库 ({allPacks.reduce((s, p) => s + p.icons.length, 0)})
+                </span>
+              ),
+              children: (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Select
+                      size="small"
+                      className="flex-1 min-w-[230px]"
+                      loading={packsLoading}
+                      value={activePack?.id}
+                      onChange={(v) => setActivePackId(v)}
+                      placeholder="选择外挂图标库..."
+                      options={allPacks.map((p) => ({
+                        value: p.id,
+                        label: `${p.source === 'custom' ? '[自导] ' : ''}${p.name} (${p.icons.length})`,
+                      }))}
+                    />
+                    <Input
+                      size="small"
+                      allowClear
+                      className="w-40"
+                      prefix={<SearchOutlined className="text-slate-400" />}
+                      placeholder="搜索图标名称..."
+                      value={iconSearch}
+                      onChange={(e) => setIconSearch(e.target.value)}
+                    />
+                    <Button
+                      size="small"
+                      type="primary"
+                      ghost
+                      icon={<CloudUploadOutlined />}
+                      onClick={() => setImportPackOpen(true)}
+                    >
+                      导入外挂库
+                    </Button>
+                    {activePack?.source === 'custom' && (
+                      <Popconfirm
+                        title={`确认删除自定义外挂库「${activePack.name}」？`}
+                        onConfirm={async () => {
+                          await deleteCustomPack(activePack.id);
+                          setActivePackId(builtinPacks[0]?.id ?? '');
+                          message.success('已删除自定义外挂图标库');
+                        }}
+                      >
+                        <Button size="small" danger icon={<DeleteOutlined />} title="删除该自导外挂库" />
+                      </Popconfirm>
+                    )}
+                  </div>
+
+                  <div className="h-44 overflow-y-auto border border-slate-200 rounded-xl p-2 bg-slate-50/60">
+                    {filteredExternalIcons.length === 0 ? (
+                      <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={packsLoading ? '正在加载外挂图标库...' : '未匹配到图标'}
+                        className="my-6"
+                      />
+                    ) : (
+                      <div className="grid grid-cols-6 gap-1.5">
+                        {filteredExternalIcons.map((ic) => {
+                          const active = customIcon === ic.url;
+                          return (
+                            <Tooltip key={ic.id} title={ic.name} mouseEnterDelay={0.3}>
+                              <div
+                                onClick={() => {
+                                  setCustomIcon(ic.url);
+                                  setCustomIconName(ic.name);
+                                }}
+                                className={`flex flex-col items-center p-1.5 rounded-lg border bg-white cursor-pointer transition-all ${
+                                  active
+                                    ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-300 shadow-sm'
+                                    : 'border-slate-200 hover:border-blue-300'
+                                }`}
+                              >
+                                <img
+                                  src={ic.url}
+                                  alt={ic.name}
+                                  loading="lazy"
+                                  className="w-10 h-8 object-contain"
+                                />
+                                <span className="text-[10px] text-slate-600 mt-1 truncate w-full text-center">
+                                  {ic.name}
+                                </span>
+                              </div>
+                            </Tooltip>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ),
+            },
+          ]}
+        />
+
+        {/* 导入自定义外挂图标库弹窗 */}
+        <Modal
+          title="导入外挂图标库"
+          open={importPackOpen}
+          width={460}
+          confirmLoading={importingPack}
+          onCancel={() => {
+            setImportPackOpen(false);
+            setImportPackFiles([]);
+          }}
+          onOk={handleImportPackConfirm}
+          okText="确认导入"
+        >
+          <div className="space-y-3 text-xs pt-2">
+            <div className="bg-blue-50 border border-blue-200/80 rounded-lg px-3 py-2 text-slate-600 leading-relaxed">
+              支持导入 <b>.zip 图标压缩包</b> 或多选本地图片（<b>PNG / SVG / JPG / WebP</b>），导入后将持久化保存为独立外挂库，随时供各项目节点选用。
+            </div>
+            <div>
+              <div className="text-slate-500 mb-1">外挂图标库名称</div>
+              <Input
+                placeholder="例如：深信服全产品图标库 / 思科蓝标库"
+                value={importPackName}
+                onChange={(e) => setImportPackName(e.target.value)}
+              />
+            </div>
+            <div>
+              <div className="text-slate-500 mb-1">选择图标文件或 .zip 压缩包</div>
+              <input
+                type="file"
+                multiple
+                accept=".zip,.png,.svg,.jpg,.jpeg,.webp"
+                className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100 cursor-pointer"
+                onChange={(e) => {
+                  const list = Array.from(e.target.files ?? []);
+                  setImportPackFiles(list);
+                  if (!importPackName.trim() && list.length === 1 && list[0].name.endsWith('.zip')) {
+                    setImportPackName(list[0].name.replace(/\.zip$/i, ''));
+                  }
+                }}
+              />
+              {importPackFiles.length > 0 && (
+                <div className="mt-1.5 text-[11px] text-green-600">
+                  已选择 {importPackFiles.length} 个文件（
+                  {importPackFiles
+                    .slice(0, 3)
+                    .map((f) => f.name)
+                    .join('、')}
+                  {importPackFiles.length > 3 ? ' 等' : ''}）
+                </div>
+              )}
+            </div>
+          </div>
+        </Modal>
 
         <div className="grid grid-cols-12 gap-2.5 items-end">
           <div className={modalState.mode === 'create' ? 'col-span-6' : 'col-span-9'}>

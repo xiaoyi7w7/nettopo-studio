@@ -1,10 +1,22 @@
-import { DeviceCategory, ExportColumnConfig, GlobalDeviceModel, Project, ProjectSettings } from '../types';
+import {
+  BuiltInDeviceCategory,
+  DeviceCategory,
+  ExportColumnConfig,
+  GlobalDeviceModel,
+  Project,
+  ProjectSettings,
+} from '../types';
 import { generatePortsFromTemplate } from './portGenerator';
 
-export const DEVICE_CATEGORY_META: Record<
-  DeviceCategory,
-  { label: string; shortLabel: string; color: string; defaultWidth: number; defaultHeight: number }
-> = {
+export interface DeviceCategoryMeta {
+  label: string;
+  shortLabel: string;
+  color: string;
+  defaultWidth: number;
+  defaultHeight: number;
+}
+
+export const DEVICE_CATEGORY_META: Record<string, DeviceCategoryMeta> = {
   core_switch: { label: '交换机1', shortLabel: '交换机1', color: '#1677ff', defaultWidth: 86, defaultHeight: 72 },
   switch: { label: '交换机2', shortLabel: '交换机2', color: '#2f54eb', defaultWidth: 86, defaultHeight: 72 },
   firewall: { label: '防火墙', shortLabel: '防火墙', color: '#cf1322', defaultWidth: 86, defaultHeight: 72 },
@@ -24,6 +36,21 @@ export const DEVICE_CATEGORY_META: Record<
   security: { label: '安全设备', shortLabel: '安全', color: '#fa8c16', defaultWidth: 86, defaultHeight: 72 },
   generic: { label: '通用设备', shortLabel: '设备', color: '#595959', defaultWidth: 86, defaultHeight: 72 },
 };
+
+/** 兼容内置类型和用户自定义设备类型的元数据读取 */
+export function getDeviceCategoryMeta(category: DeviceCategory): DeviceCategoryMeta {
+  if (category in DEVICE_CATEGORY_META) {
+    return DEVICE_CATEGORY_META[category as BuiltInDeviceCategory];
+  }
+  const clean = String(category || '').trim() || '自定义设备';
+  return {
+    label: clean,
+    shortLabel: clean,
+    color: '#1677ff',
+    defaultWidth: 86,
+    defaultHeight: 72,
+  };
+}
 
 export const DEFAULT_EXPORT_COLUMNS: ExportColumnConfig[] = [
   { key: 'index', group: 'index', title: '序号', enabled: true },

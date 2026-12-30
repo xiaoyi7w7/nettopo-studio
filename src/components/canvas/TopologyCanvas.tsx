@@ -13,7 +13,7 @@ import { Graph, Cell } from '@antv/x6';
 import { Transform } from '@antv/x6-plugin-transform';
 import '@antv/x6-plugin-transform/dist/index.css';
 import { ensureX6NodesRegistered } from './x6Config';
-import { getDeviceSvgDataUri } from '../icons/deviceSvgs';
+import { getDeviceSvgDataUri, inlineSvgExternalImages } from '../icons/deviceSvgs';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
 import { exportDrawioFile, parseDrawioXml } from '../../io/drawioCodec';
@@ -593,9 +593,10 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
     graphRef.current = graph;
 
     canvasRef.current = {
-      exportPng: () => {
+      exportPng: async () => {
         const name = useProjectStore.getState().currentProject?.name || '网络拓扑图';
         const svgEl = graph.view.svg.cloneNode(true) as SVGSVGElement;
+        await inlineSvgExternalImages(svgEl);
         const box = graph.getContentBBox();
         const pad = 32;
         const w = Math.max(400, Math.ceil(box.width + pad * 2));
@@ -628,9 +629,10 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
         };
         img.src = url;
       },
-      exportSvg: () => {
+      exportSvg: async () => {
         const name = useProjectStore.getState().currentProject?.name || '网络拓扑图';
         const svgEl = graph.view.svg.cloneNode(true) as SVGSVGElement;
+        await inlineSvgExternalImages(svgEl);
         const box = graph.getContentBBox();
         const pad = 32;
         const w = Math.max(400, Math.ceil(box.width + pad * 2));
@@ -870,7 +872,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({ canvasRef }) => 
                 fill: 'transparent',
               },
               icon: {
-                'xlink:href': getDeviceSvgDataUri(dev.category),
+                'xlink:href': getDeviceSvgDataUri(dev.category, dev.customIcon),
+                preserveAspectRatio: 'xMidYMid meet',
               },
               label: { text: dev.name },
             },

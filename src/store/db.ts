@@ -1,9 +1,10 @@
 import Dexie, { Table } from 'dexie';
-import { GlobalDeviceModel, Project } from '../types';
+import { ExternalIconPack, GlobalDeviceModel, Project } from '../types';
 
 class NetTopoDatabase extends Dexie {
   projects!: Table<Project, string>;
   deviceModels!: Table<GlobalDeviceModel, string>;
+  customIconPacks!: Table<ExternalIconPack, string>;
 
   constructor() {
     super('NetTopoStudioDB');
@@ -13,6 +14,11 @@ class NetTopoDatabase extends Dexie {
     this.version(2).stores({
       projects: 'id, name, updatedAt',
       deviceModels: 'id, model, brand, category, updatedAt',
+    });
+    this.version(3).stores({
+      projects: 'id, name, updatedAt',
+      deviceModels: 'id, model, brand, category, updatedAt',
+      customIconPacks: 'id, name, createdAt',
     });
   }
 }

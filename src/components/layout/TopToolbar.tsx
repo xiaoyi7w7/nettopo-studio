@@ -212,7 +212,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onExitProject, onLock })
               {
                 key: 'export-json',
                 icon: <SaveOutlined />,
-                label: '保存工程文件 (.nettopo.json)',
+                label: '导出工程文件 (.nettopo.json)',
                 onClick: () => exportProjectJson(currentProject),
               },
             ],

@@ -1,4 +1,4 @@
-export type DeviceCategory =
+export type BuiltInDeviceCategory =
   | 'core_switch'
   | 'switch'
   | 'firewall'
@@ -17,6 +17,23 @@ export type DeviceCategory =
   | 'acg'
   | 'security'
   | 'generic';
+
+// 支持内置设备类型及用户自定义设备类型名称
+export type DeviceCategory = BuiltInDeviceCategory | (string & {});
+
+export interface ExternalIconItem {
+  id: string;
+  name: string;
+  url: string; // 静态外挂路径 (/icon-packs/...) 或用户导入的 data URI
+}
+
+export interface ExternalIconPack {
+  id: string;
+  name: string;
+  source: 'builtin' | 'custom';
+  createdAt?: number;
+  icons: ExternalIconItem[];
+}
 
 export interface DeviceLocation {
   room: string;   // 机房，如：网络间
@@ -52,6 +69,8 @@ export interface DeviceNode {
   id: string;
   name: string;
   category: DeviceCategory;
+  customIcon?: string;      // 外挂图标库选用的图标 URL 或 data URI
+  customIconName?: string;  // 外挂图标名称（便于编辑时展示）
   isExternal?: boolean;
   zoneId?: string;
   location: DeviceLocation;
