@@ -100,4 +100,87 @@ export function ensureX6NodesRegistered() {
       },
     },
   });
+
+  // 注册画布标注线条节点（直线 / 自由线，支持虚实线、单向/双向箭头与透明宽点击热区）
+  Graph.registerNode('net-annotation-line', {
+    inherit: 'rect',
+    markup: [
+      { tagName: 'rect', selector: 'bbox' },
+      { tagName: 'path', selector: 'hit' },
+      { tagName: 'path', selector: 'line' },
+      { tagName: 'path', selector: 'arrowEnd' },
+      { tagName: 'path', selector: 'arrowStart' },
+    ],
+    attrs: {
+      bbox: {
+        refWidth: '100%',
+        refHeight: '100%',
+        fill: 'transparent',
+        stroke: 'transparent',
+        strokeWidth: 1,
+        strokeDasharray: '4 3',
+        rx: 4,
+        ry: 4,
+        pointerEvents: 'none',
+      },
+      hit: {
+        fill: 'none',
+        stroke: 'transparent',
+        strokeWidth: 16,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        cursor: 'move',
+      },
+      line: {
+        fill: 'none',
+        stroke: '#ef4444',
+        strokeWidth: 3,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        pointerEvents: 'none',
+      },
+      arrowEnd: {
+        fill: '#ef4444',
+        stroke: 'none',
+        pointerEvents: 'none',
+      },
+      arrowStart: {
+        fill: '#ef4444',
+        stroke: 'none',
+        pointerEvents: 'none',
+      },
+    },
+  });
+
+  // 注册画布标注文字节点
+  Graph.registerNode('net-annotation-text', {
+    inherit: 'rect',
+    markup: [
+      { tagName: 'rect', selector: 'body' },
+      { tagName: 'text', selector: 'label' },
+    ],
+    attrs: {
+      body: {
+        refWidth: '100%',
+        refHeight: '100%',
+        fill: 'transparent',
+        stroke: 'transparent',
+        strokeWidth: 1.5,
+        strokeDasharray: '4 3',
+        rx: 6,
+        ry: 6,
+        cursor: 'move',
+      },
+      label: {
+        refX: '50%',
+        refY: '50%',
+        textAnchor: 'middle',
+        textVerticalAnchor: 'middle',
+        fontSize: 20,
+        fontWeight: 700,
+        fill: '#ef4444',
+        cursor: 'move',
+      },
+    },
+  });
 }

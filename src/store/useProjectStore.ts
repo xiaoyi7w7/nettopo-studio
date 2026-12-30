@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { db } from './db';
 import {
+  CanvasAnnotation,
   ConsumableItem,
   DeviceCategory,
   DeviceLoginInfo,
@@ -83,6 +84,13 @@ interface ProjectStore {
   addZone: (zone: Omit<ZoneGroup, 'id'>) => ZoneGroup;
   updateZone: (zoneId: string, patch: Partial<ZoneGroup>) => void;
   deleteZone: (zoneId: string) => void;
+
+  // 画布标注操作
+  addAnnotation: (ann: Omit<CanvasAnnotation, 'id'>) => CanvasAnnotation;
+  updateAnnotation: (annId: string, patch: Partial<CanvasAnnotation>) => void;
+  moveAnnotation: (annId: string, dx: number, dy: number) => void;
+  deleteAnnotation: (annId: string) => void;
+  clearAnnotations: () => void;
 
   // 连线与物理链路操作
   addEdgeWithLink: (
@@ -580,6 +588,62 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
         ...p,
         zones: p.zones.filter((z) => z.id !== zoneId),
         devices: p.devices.map((d) => (d.zoneId === zoneId ? { ...d, zoneId: undefined } : d)),
+      }));
+    },
+
+    addAnnotation: (ann) => {
+      const nextAnn: CanvasAnnotation = { ...ann, id: uid('ann') };
+      commitProject((p) => ({
+        ...p,
+        annotations: [...(p.annotations ?? []), nextAnn],
+      }));
+      return nextAnn;
+    },
+
+    updateAnnotation: (annId, patch) => {
+      commitProject((p) => ({
+        ...p,
+        annotations: (p.annotations ?? []).map((a) =>
+          a.id === annId ? { ...a, ...patch } : a
+        ),
+      }));
+    },
+
+    moveAnnotation: (annId, dx, dy) => {
+      if (dx === 0 && dy === 0) return;
+      commitProject((p) => ({
+        ...p,
+        annotations: (p.annotations ?? []).map((a) => {
+          if (a.id !== annId) return a;
+          if (a.kind === 'text') {
+            return {
+              ...a,
+              x: Math.round((a.x ?? 0) + dx),
+              y: Math.round((a.y ?? 0) + dy),
+            };
+          }
+          return {
+            ...a,
+            points: (a.points ?? []).map((pt) => ({
+              x: Math.round(pt.x + dx),
+              y: Math.round(pt.y + dy),
+            })),
+          };
+        }),
+      }));
+    },
+
+    deleteAnnotation: (annId) => {
+      commitProject((p) => ({
+        ...p,
+        annotations: (p.annotations ?? []).filter((a) => a.id !== annId),
+      }));
+    },
+
+    clearAnnotations: () => {
+      commitProject((p) => ({
+        ...p,
+        annotations: [],
       }));
     },
 

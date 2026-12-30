@@ -6,6 +6,7 @@ import {
   CheckCircleOutlined,
   CompressOutlined,
   DatabaseOutlined,
+  EditOutlined,
   PlusSquareOutlined,
   TableOutlined,
   ZoomInOutlined,
@@ -15,6 +16,7 @@ import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
 import { validateTopology } from '../../core/validator';
 import { CanvasHandle } from '../canvas/TopologyCanvas';
+import { AnnotationToolbar } from '../canvas/AnnotationToolbar';
 
 interface FloatingLeftBarProps {
   canvasRef: React.MutableRefObject<CanvasHandle | null>;
@@ -26,11 +28,16 @@ export const FloatingLeftBar: React.FC<FloatingLeftBarProps> = ({ canvasRef }) =
 
   const connectMode = useUIStore((s) => s.connectMode);
   const setConnectMode = useUIStore((s) => s.setConnectMode);
+  const annotationPanelOpen = useUIStore((s) => s.annotationPanelOpen);
+  const setAnnotationPanelOpen = useUIStore((s) => s.setAnnotationPanelOpen);
+  const annotationTool = useUIStore((s) => s.annotationTool);
   const openAddNodeModal = useUIStore((s) => s.openAddNodeModal);
   const setPoolDrawerOpen = useUIStore((s) => s.setPoolDrawerOpen);
   const setLinksDrawerOpen = useUIStore((s) => s.setLinksDrawerOpen);
   const setLinksDrawerTab = useUIStore((s) => s.setLinksDrawerTab);
   const setSelection = useUIStore((s) => s.setSelection);
+
+  const annotationCount = (currentProject?.annotations ?? []).length;
 
   const unplacedCount = useMemo(
     () => (currentProject?.devices ?? []).filter((d) => !d.canvas?.placed).length,
@@ -53,6 +60,7 @@ export const FloatingLeftBar: React.FC<FloatingLeftBarProps> = ({ canvasRef }) =
     'w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-blue-50 hover:text-blue-600 cursor-pointer transition-all text-base border-0 bg-transparent active:scale-95';
 
   return (
+    <>
     <div className="fixed left-3.5 top-28 z-20 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-[0_8px_24px_rgba(15,23,42,0.08)] p-1.5 flex flex-col items-center gap-1 select-none">
       <Tooltip title="添加节点 (Add Node)" placement="right">
         <button
@@ -97,6 +105,21 @@ export const FloatingLeftBar: React.FC<FloatingLeftBarProps> = ({ canvasRef }) =
         >
           <ApiOutlined />
         </button>
+      </Tooltip>
+
+      <Tooltip title="画布标注与图层工具（直线 / 自由线 / 文字）" placement="right">
+        <Badge count={annotationCount} size="small" color="#6366f1" offset={[-4, 4]}>
+          <button
+            className={`w-10 h-10 flex items-center justify-center rounded-xl cursor-pointer transition-all text-base border-0 active:scale-95 ${
+              annotationPanelOpen || annotationTool
+                ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/30'
+                : 'text-slate-600 hover:bg-blue-50 hover:text-blue-600 bg-transparent'
+            }`}
+            onClick={() => setAnnotationPanelOpen(!annotationPanelOpen)}
+          >
+            <EditOutlined />
+          </button>
+        </Badge>
       </Tooltip>
 
       <Tooltip title={`待摆放设备池 (${unplacedCount})`} placement="right">
@@ -157,5 +180,7 @@ export const FloatingLeftBar: React.FC<FloatingLeftBarProps> = ({ canvasRef }) =
         </Badge>
       </Tooltip>
     </div>
+    <AnnotationToolbar />
+    </>
   );
 };

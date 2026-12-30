@@ -41,8 +41,10 @@ export const App: React.FC = () => {
   const deleteDevicePermanently = useProjectStore((s) => s.deleteDevicePermanently);
   const deleteEdge = useProjectStore((s) => s.deleteEdge);
   const deleteZone = useProjectStore((s) => s.deleteZone);
+  const deleteAnnotation = useProjectStore((s) => s.deleteAnnotation);
   const activeStep = useUIStore((s) => s.activeStep);
   const setConnectMode = useUIStore((s) => s.setConnectMode);
+  const setAnnotationTool = useUIStore((s) => s.setAnnotationTool);
   const setSelection = useUIStore((s) => s.setSelection);
   const canvasRef = useRef<CanvasHandle | null>(null);
 
@@ -60,6 +62,7 @@ export const App: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setConnectMode(false);
+        setAnnotationTool(null);
         return;
       }
 
@@ -99,12 +102,16 @@ export const App: React.FC = () => {
           deleteZone(ui.selection.id);
           setSelection({ kind: 'none' });
           message.success('已删除选中区域框');
+        } else if (ui.selection.kind === 'annotation') {
+          deleteAnnotation(ui.selection.id);
+          setSelection({ kind: 'none' });
+          message.success('已删除选中标注');
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setConnectMode, deleteDevicePermanently, deleteEdge, deleteZone, setSelection]);
+  }, [setConnectMode, setAnnotationTool, deleteDevicePermanently, deleteEdge, deleteZone, deleteAnnotation, setSelection]);
 
   const renderStepView = () => {
     switch (activeStep) {

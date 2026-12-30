@@ -10,6 +10,29 @@ import {
   VlanPlanItem,
 } from './workflow';
 
+export type AnnotationKind = 'freehand' | 'line' | 'text';
+export type AnnotationLayer = 'behind' | 'front';
+export type AnnotationArrow = 'none' | 'single' | 'double';
+export type AnnotationLineStyle = 'solid' | 'dashed';
+
+export interface CanvasAnnotation {
+  id: string;
+  kind: AnnotationKind;
+  layer: AnnotationLayer;           // behind: 设备后（区域框上）; front: 设备前
+  color: string;
+  // 线条属性（freehand / line）
+  points?: Array<{ x: number; y: number }>;
+  strokeWidth?: number;
+  lineStyle?: AnnotationLineStyle;
+  arrow?: AnnotationArrow;
+  // 文字属性（text）
+  x?: number;
+  y?: number;
+  text?: string;
+  fontSize?: number;
+  fontWeight?: 'normal' | 'bold';
+}
+
 export interface ZoneGroup {
   id: string;
   name: string;
@@ -70,6 +93,7 @@ export interface Project {
   zones: ZoneGroup[];
   devices: DeviceNode[];
   edges: TopologyEdge[];
+  annotations?: CanvasAnnotation[]; // 画布自由标注（不进布线表）
   settings: ProjectSettings;
   // 完整工程工作流扩展数据
   hardwareItems?: HardwareItem[];
