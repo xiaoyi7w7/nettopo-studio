@@ -3,6 +3,7 @@ import { Project } from '../types';
 export interface AuthUser {
   username: string;
   role: 'admin' | 'user';
+  canViewOnline: boolean;
   canEditOnline: boolean;
   createdAt: number;
 }
@@ -90,12 +91,12 @@ export async function apiListUsers(): Promise<AuthUser[]> {
 
 export async function apiSetUserPermission(
   username: string,
-  canEditOnline: boolean
+  perms: { canViewOnline?: boolean; canEditOnline?: boolean }
 ): Promise<AuthUser> {
   const res = await fetch(`/api/users/${encodeURIComponent(username)}/permission`, {
     method: 'PUT',
     headers: authHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ canEditOnline }),
+    body: JSON.stringify(perms),
   });
   const data = await parseJsonOrThrow(res);
   return data.user;

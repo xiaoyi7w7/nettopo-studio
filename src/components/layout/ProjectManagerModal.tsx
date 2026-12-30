@@ -3,8 +3,13 @@ import { Button, Input, List, Modal, Popconfirm, Space, Tag } from 'antd';
 import { DeleteOutlined, FolderOpenOutlined, PlusOutlined } from '@ant-design/icons';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
+import { useAuthStore } from '../../store/useAuthStore';
 
 export const ProjectManagerModal: React.FC = () => {
+  const user = useAuthStore((s) => s.user);
+  const canEditOnline = !!user && (user.role === 'admin' || user.canEditOnline);
+  const canViewOnline = !!user && (user.role === 'admin' || user.canViewOnline || user.canEditOnline);
+
   const open = useUIStore((s) => s.projectManagerOpen);
   const setOpen = useUIStore((s) => s.setProjectManagerOpen);
   const setSelection = useUIStore((s) => s.setSelection);
@@ -21,20 +26,20 @@ export const ProjectManagerModal: React.FC = () => {
   const handleCreate = async () => {
     const trimmed = newName.trim();
     if (!trimmed) return;
-    await createProject(trimmed, undefined, 'online');
+    await createProject(trimmed, undefined, canEditOnline ? 'online' : 'local');
     setNewName('');
     setSelection({ kind: 'none' });
     setOpen(false);
   };
 
   const mergedProjects = [
-    ...onlineProjects.map((p) => ({ ...p, storage: 'online' as const })),
+    ...(canViewOnline ? onlineProjects.map((p) => ({ ...p, storage: 'online' as const })) : []),
     ...projects.map((p) => ({ ...p, storage: 'local' as const })),
   ];
 
   return (
     <Modal
-      title="切换项目（在线共享 / 本地存储）"
+      title={canViewOnline ? '切换项目（在线共享 / 本地存储）' : '切换项目（本地存储）'}
       open={open}
       onCancel={() => setOpen(false)}
       footer={null}
@@ -43,13 +48,17 @@ export const ProjectManagerModal: React.FC = () => {
       <div className="space-y-4">
         <div className="flex gap-2">
           <Input
-            placeholder="输入新在线项目名称，例如：XX分中心核心网改造"
+            placeholder={
+              canEditOnline
+                ? '输入新在线项目名称，例如：XX分中心核心网改造'
+                : '输入新本地项目名称，例如：XX分中心核心网改造'
+            }
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onPressEnter={handleCreate}
           />
           <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
-            新建在线项目
+            {canEditOnline ? '新建在线项目' : '新建本地项目'}
           </Button>
         </div>
 
@@ -85,13 +94,17 @@ export const ProjectManagerModal: React.FC = () => {
                       当前项目
                     </Tag>
                   ),
-                  <Popconfirm
-                    key="del"
-                    title="确认删除该项目？"
-                    onConfirm={() => deleteProject(item.id, item.storage)}
-                  >
-                    <Button size="small" type="text" danger icon={<DeleteOutlined />} />
-                  </Popconfirm>,
+                  ...(item.storage === 'local' || canEditOnline
+                    ? [
+                        <Popconfirm
+                          key="del"
+                          title="确认删除该项目？"
+                          onConfirm={() => deleteProject(item.id, item.storage)}
+                        >
+                          <Button size="small" type="text" danger icon={<DeleteOutlined />} />
+                        </Popconfirm>,
+                      ]
+                    : []),
                 ]}
               >
                 <List.Item.Meta

@@ -29,8 +29,9 @@ interface ProjectLobbyProps {
 
 export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLogout }) => {
   const user = useAuthStore((s) => s.user);
-  const canEditOnline = !!user && (user.role === 'admin' || user.canEditOnline);
   const isAdmin = user?.role === 'admin';
+  const canEditOnline = !!user && (isAdmin || user.canEditOnline);
+  const canViewOnline = !!user && (isAdmin || user.canViewOnline || user.canEditOnline);
 
   const projects = useProjectStore((s) => s.projects);
   const onlineProjects = useProjectStore((s) => s.onlineProjects);
@@ -244,8 +245,18 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLogout }) => {
           <div>
             <div className="font-bold text-slate-800 text-base leading-tight flex items-center gap-2">
               <span>NetTopo Studio</span>
-              <Tag color={isAdmin ? 'gold' : canEditOnline ? 'cyan' : 'default'} className="m-0">
-                {user?.username} {isAdmin ? '(管理员)' : canEditOnline ? '(可编在线)' : '(仅本地)'}
+              <Tag
+                color={isAdmin ? 'gold' : canEditOnline ? 'cyan' : canViewOnline ? 'blue' : 'default'}
+                className="m-0"
+              >
+                {user?.username}{' '}
+                {isAdmin
+                  ? '(管理员)'
+                  : canEditOnline
+                    ? '(读写在线)'
+                    : canViewOnline
+                      ? '(只读在线)'
+                      : '(仅本地)'}
               </Tag>
             </div>
             <div className="text-[11px] text-slate-400">
@@ -260,9 +271,11 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLogout }) => {
               用户权限管理
             </Button>
           )}
-          <Button icon={<HistoryOutlined />} onClick={() => setLogModal({ open: true })}>
-            全部操作日志
-          </Button>
+          {canViewOnline && (
+            <Button icon={<HistoryOutlined />} onClick={() => setLogModal({ open: true })}>
+              全部操作日志
+            </Button>
+          )}
           <Button icon={<DatabaseOutlined />} onClick={() => setModelLibraryOpen(true)}>
             设备型号库
           </Button>
@@ -297,13 +310,15 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLogout }) => {
             onChange={(e) => setSearch(e.target.value)}
           />
           <Space>
-            <Button
-              icon={<ReloadOutlined />}
-              loading={refreshingOnline}
-              onClick={handleRefreshOnline}
-            >
-              刷新在线列表
-            </Button>
+            {canViewOnline && (
+              <Button
+                icon={<ReloadOutlined />}
+                loading={refreshingOnline}
+                onClick={handleRefreshOnline}
+              >
+                刷新在线列表
+              </Button>
+            )}
             {canEditOnline && projects.length > 0 && (
               <Button
                 type="primary"
@@ -324,11 +339,19 @@ export const ProjectLobby: React.FC<ProjectLobbyProps> = ({ onLogout }) => {
             <CloudOutlined className="text-blue-600" />
             <span>
               在线项目 —{' '}
-              {canEditOnline ? '云端共享，可编辑并记录操作日志' : '云端共享（当前账号仅可查看）'}{' '}
-              ({filteredOnline.length})
+              {!canViewOnline
+                ? '暂无访问权限（需管理员授权）'
+                : canEditOnline
+                  ? '云端共享，可编辑并记录操作日志'
+                  : '云端共享（当前账号仅可查看）'}
+              {canViewOnline ? ` (${filteredOnline.length})` : ''}
             </span>
           </div>
-          {filteredOnline.length === 0 ? (
+          {!canViewOnline ? (
+            <div className="bg-white rounded-xl border border-dashed border-amber-300 bg-amber-50/40 p-8 text-center text-xs text-slate-500">
+              当前账号暂无在线项目的查看与编辑权限，请联系管理员 <span className="font-semibold text-slate-700">xiaoyi7w7</span> 授权；您仍可在下方正常创建和编辑本地项目。
+            </div>
+          ) : filteredOnline.length === 0 ? (
             <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">
               暂无在线项目
               {canEditOnline &&

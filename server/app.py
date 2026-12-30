@@ -105,6 +105,7 @@ def _load_users() -> dict:
                 "username": ADMIN_USERNAME,
                 "passwordHash": _hash_with_salt(ADMIN_CLIENT_SHA256),
                 "role": "admin",
+                "canViewOnline": True,
                 "canEditOnline": True,
                 "createdAt": int(time.time() * 1000),
             }
@@ -122,10 +123,14 @@ def _save_users(users: dict):
 
 
 def _public_user(u: dict) -> dict:
+    is_admin = u.get("role") == "admin"
+    can_edit = bool(u.get("canEditOnline", False) or is_admin)
+    can_view = bool(u.get("canViewOnline", False) or can_edit or is_admin)
     return {
         "username": u["username"],
         "role": u.get("role", "user"),
-        "canEditOnline": bool(u.get("canEditOnline", False) or u.get("role") == "admin"),
+        "canViewOnline": can_view,
+        "canEditOnline": can_edit,
         "createdAt": u.get("createdAt", 0),
     }
 
@@ -266,6 +271,23 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
                 return users.get(uname)
         return None
 
+    def _require_online_view(self):
+        user = self._current_user()
+        if not user:
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            return None
+        if (
+            user.get("role") != "admin"
+            and not user.get("canViewOnline", False)
+            and not user.get("canEditOnline", False)
+        ):
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {"error": "当前账号暂无查看在线项目的权限，请联系管理员 xiaoyi7w7 授权"},
+            )
+            return None
+        return user
+
     def _require_online_edit(self):
         user = self._current_user()
         if not user:
@@ -303,14 +325,20 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
             return self._send_json(HTTPStatus.OK, {"users": lst})
 
         if parsed.path == "/api/logs":
+            if not self._require_online_view():
+                return
             qs = parse_qs(parsed.query)
             pid = qs.get("projectId", [None])[0]
             return self._send_json(HTTPStatus.OK, {"logs": _read_logs(pid)})
 
         if parsed.path == "/api/projects":
+            if not self._require_online_view():
+                return
             return self._send_json(HTTPStatus.OK, {"projects": _list_projects()})
 
         if parsed.path.startswith("/api/projects/"):
+            if not self._require_online_view():
+                return
             rest = parsed.path[len("/api/projects/"):].strip("/")
             if rest.endswith("/logs"):
                 pid = rest[:-5].strip("/")
@@ -347,12 +375,13 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
                     "username": username,
                     "passwordHash": _hash_with_salt(pw_hash),
                     "role": "user",
+                    "canViewOnline": False,  # 新注册用户默认无在线项目查看权限
                     "canEditOnline": False,  # 新注册用户默认无在线项目编辑权限
                     "createdAt": int(time.time() * 1000),
                 }
                 _save_users(users)
                 token = _sign_token(username)
-                _append_log(username, "注册账号", "", "", "新用户注册（默认无在线编辑权限）")
+                _append_log(username, "注册账号", "", "", "新用户注册（默认无在线项目读写权限）")
                 return self._send_json(
                     HTTPStatus.OK, {"token": token, "user": _public_user(users[username])}
                 )
@@ -407,20 +436,35 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
                 return self._send_json(HTTPStatus.FORBIDDEN, {"error": "仅管理员可修改用户权限"})
             target_name = parsed.path[len("/api/users/"):-len("/permission")].strip("/")
             body = self._read_json_body() or {}
-            can_edit = bool(body.get("canEditOnline", False))
             users = _load_users()
             if target_name not in users:
                 return self._send_json(HTTPStatus.NOT_FOUND, {"error": "用户不存在"})
             if users[target_name].get("role") == "admin":
                 return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "不可修改管理员权限"})
+            cur_edit = bool(users[target_name].get("canEditOnline", False))
+            cur_view = bool(users[target_name].get("canViewOnline", False) or cur_edit)
+            can_view = bool(body["canViewOnline"]) if "canViewOnline" in body else cur_view
+            can_edit = bool(body["canEditOnline"]) if "canEditOnline" in body else cur_edit
+            # 权限联动：关闭读权限时自动关闭写权限；开启写权限时自动开启读权限
+            if "canViewOnline" in body and not can_view:
+                can_edit = False
+            elif can_edit:
+                can_view = True
+            users[target_name]["canViewOnline"] = can_view
             users[target_name]["canEditOnline"] = can_edit
             _save_users(users)
+            if can_edit:
+                perm_desc = "设置为「可读写在线项目」"
+            elif can_view:
+                perm_desc = "设置为「仅可查看在线项目」"
+            else:
+                perm_desc = "收回「在线项目读写权限」"
             _append_log(
                 admin["username"],
                 "权限变更",
                 "",
                 target_name,
-                f"{'授予' if can_edit else '收回'}在线项目编辑权限",
+                perm_desc,
             )
             return self._send_json(HTTPStatus.OK, {"user": _public_user(users[target_name])})
 

@@ -221,10 +221,15 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
       }
 
       let onlineList: Project[] = [];
-      try {
-        onlineList = await apiFetchOnlineProjects();
-      } catch {
-        onlineList = [];
+      const authUser = useAuthStore.getState().user;
+      const canViewOnline =
+        !!authUser && (authUser.role === 'admin' || authUser.canViewOnline || authUser.canEditOnline);
+      if (canViewOnline) {
+        try {
+          onlineList = await apiFetchOnlineProjects();
+        } catch {
+          onlineList = [];
+        }
       }
 
       if (all.length === 0) {
@@ -249,6 +254,13 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
     },
 
     fetchOnlineProjects: async () => {
+      const authUser = useAuthStore.getState().user;
+      const canViewOnline =
+        !!authUser && (authUser.role === 'admin' || authUser.canViewOnline || authUser.canEditOnline);
+      if (!canViewOnline) {
+        set({ onlineProjects: [] });
+        return;
+      }
       const list = await apiFetchOnlineProjects();
       set({ onlineProjects: list });
     },
