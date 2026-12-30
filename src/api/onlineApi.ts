@@ -1,4 +1,4 @@
-import { Project } from '../types';
+import { GlobalDeviceModel, Project } from '../types';
 
 export interface AuthUser {
   username: string;
@@ -154,6 +154,43 @@ export async function apiBatchUploadOnlineProjects(projects: Project[]): Promise
 
 export async function apiDeleteOnlineProject(id: string): Promise<void> {
   const res = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  await parseJsonOrThrow(res);
+}
+
+// ===== 云端共享设备型号库 API =====
+export async function apiFetchDeviceModels(): Promise<GlobalDeviceModel[]> {
+  const res = await fetch('/api/device-models', { headers: authHeaders() });
+  const data = await parseJsonOrThrow(res);
+  return data.models ?? [];
+}
+
+export async function apiSaveDeviceModel(model: GlobalDeviceModel): Promise<GlobalDeviceModel> {
+  const res = await fetch(`/api/device-models/${encodeURIComponent(model.id)}`, {
+    method: 'PUT',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(model),
+  });
+  const data = await parseJsonOrThrow(res);
+  return data.model;
+}
+
+export async function apiBatchSyncDeviceModels(
+  models: GlobalDeviceModel[]
+): Promise<GlobalDeviceModel[]> {
+  const res = await fetch('/api/device-models/batch', {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ models }),
+  });
+  const data = await parseJsonOrThrow(res);
+  return data.models ?? [];
+}
+
+export async function apiDeleteDeviceModel(id: string): Promise<void> {
+  const res = await fetch(`/api/device-models/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: authHeaders(),
   });

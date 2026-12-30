@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Button,
   Divider,
@@ -12,7 +12,7 @@ import {
   Space,
   Tag,
 } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useUIStore } from '../../store/useUIStore';
 import { DEVICE_CATEGORY_META, DEFAULT_SETTINGS, getDeviceCategoryMeta } from '../../core/defaults';
@@ -24,15 +24,27 @@ export const DeviceModelLibraryModal: React.FC = () => {
 
   const deviceModels = useProjectStore((s) => s.deviceModels);
   const currentProject = useProjectStore((s) => s.currentProject);
+  const fetchDeviceModels = useProjectStore((s) => s.fetchDeviceModels);
   const saveDeviceModel = useProjectStore((s) => s.saveDeviceModel);
   const deleteDeviceModel = useProjectStore((s) => s.deleteDeviceModel);
 
   const [editing, setEditing] = useState<{
+    id?: string;
     brand: string;
     model: string;
     category: DeviceCategory;
     ports: DevicePort[];
   } | null>(null);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    fetchDeviceModels().catch(() => {
+      // 离线时保留本地列表
+    });
+  }, [open, fetchDeviceModels]);
 
   const [portPrefix, setPortPrefix] = useState('GE1/0/');
   const [portStart, setPortStart] = useState(1);
@@ -91,6 +103,7 @@ export const DeviceModelLibraryModal: React.FC = () => {
 
   const startEdit = (m: GlobalDeviceModel) => {
     setEditing({
+      id: m.id,
       brand: m.brand ?? '',
       model: m.model,
       category: m.category,
@@ -113,14 +126,38 @@ export const DeviceModelLibraryModal: React.FC = () => {
       message.warning('请输入设备型号名称');
       return;
     }
-    await saveDeviceModel({
-      brand: editing.brand.trim(),
-      model: editing.model.trim(),
-      category: editing.category,
-      ports: editing.ports,
-    });
-    message.success(`已保存型号「${editing.model.trim()}」（跨项目全局生效）`);
-    setEditing(null);
+    setSaving(true);
+    try {
+      await saveDeviceModel({
+        id: editing.id,
+        brand: editing.brand.trim(),
+        model: editing.model.trim(),
+        category: editing.category,
+        ports: editing.ports,
+      });
+      message.success(
+        editing.id
+          ? `已更新型号「${editing.model.trim()}」并同步至云端（全员可见）`
+          : `已新增型号「${editing.model.trim()}」并同步至云端（全员可见）`
+      );
+      setEditing(null);
+    } catch (err) {
+      message.error(`保存失败：${(err as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRefreshCloud = async () => {
+    setRefreshing(true);
+    try {
+      await fetchDeviceModels();
+      message.success('已同步云端最新设备型号库');
+    } catch (err) {
+      message.error(`刷新失败：${(err as Error).message}`);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const filtered = deviceModels.filter(
@@ -132,7 +169,7 @@ export const DeviceModelLibraryModal: React.FC = () => {
 
   return (
     <Modal
-      title="全局设备型号库（跨项目共享型号与端口绑定）"
+      title="云端共享设备型号库（全员可见 · 跨项目共享型号与端口绑定）"
       open={open}
       width={760}
       onCancel={() => {
@@ -282,8 +319,8 @@ export const DeviceModelLibraryModal: React.FC = () => {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button onClick={() => setEditing(null)}>返回列表</Button>
-            <Button type="primary" onClick={handleSaveModel}>
-              保存型号
+            <Button type="primary" loading={saving} onClick={handleSaveModel}>
+              {editing.id ? '保存修改并同步云端' : '保存型号并同步云端'}
             </Button>
           </div>
         </div>
@@ -298,9 +335,19 @@ export const DeviceModelLibraryModal: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <Button size="small" type="primary" icon={<PlusOutlined />} onClick={startCreate}>
-              新增设备型号
-            </Button>
+            <Space size={6}>
+              <Button
+                size="small"
+                icon={<ReloadOutlined />}
+                loading={refreshing}
+                onClick={handleRefreshCloud}
+              >
+                刷新云端
+              </Button>
+              <Button size="small" type="primary" icon={<PlusOutlined />} onClick={startCreate}>
+                新增设备型号
+              </Button>
+            </Space>
           </div>
 
           <List
@@ -322,8 +369,15 @@ export const DeviceModelLibraryModal: React.FC = () => {
                   </Button>,
                   <Popconfirm
                     key="del"
-                    title="确认从全局型号库删除该型号？"
-                    onConfirm={() => deleteDeviceModel(item.id)}
+                    title="确认从云端型号库删除该型号？（所有人将同步删除）"
+                    onConfirm={async () => {
+                      try {
+                        await deleteDeviceModel(item.id);
+                        message.success(`已删除型号「${item.model}」`);
+                      } catch (err) {
+                        message.error(`删除失败：${(err as Error).message}`);
+                      }
+                    }}
                   >
                     <Button size="small" type="text" danger icon={<DeleteOutlined />} />
                   </Popconfirm>,

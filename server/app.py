@@ -21,6 +21,7 @@ PORT = int(os.environ.get("NETTOPO_PORT", "8080"))
 
 USERS_FILE = os.path.join(DATA_DIR, "users.json")
 LOGS_FILE = os.path.join(DATA_DIR, "audit_logs.json")
+MODELS_FILE = os.path.join(DATA_DIR, "device_models.json")
 SECRET_FILE = os.path.join(DATA_DIR, ".secret")
 
 # 管理员初始密码的客户端 SHA-256 摘要（不明文存储密码）
@@ -187,7 +188,135 @@ def _project_path(proj_id: str) -> str:
 
 
 def _is_project_file(fname: str) -> bool:
-    return fname.endswith(".json") and fname not in ("users.json", "audit_logs.json")
+    return fname.endswith(".json") and fname not in (
+        "users.json",
+        "audit_logs.json",
+        "device_models.json",
+    )
+
+
+def _load_device_models() -> list:
+    with _LOCK:
+        if not os.path.exists(MODELS_FILE):
+            return []
+        try:
+            with open(MODELS_FILE, "r", encoding="utf-8") as f:
+                items = json.load(f)
+            if not isinstance(items, list):
+                return []
+            items.sort(key=lambda x: x.get("updatedAt", 0), reverse=True)
+            return items
+        except Exception:
+            return []
+
+
+def _save_device_models_unlocked(items: list):
+    items.sort(key=lambda x: x.get("updatedAt", 0), reverse=True)
+    tmp = MODELS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(items, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, MODELS_FILE)
+
+
+def _upsert_device_model(model_id: str, payload: dict):
+    clean_id = _safe_id(str(model_id or "")) or f"gm-{int(time.time() * 1000)}"
+    clean_model = str(payload.get("model", "")).strip()
+    if not clean_model:
+        raise ValueError("设备型号名称不能为空")
+    clean_brand = str(payload.get("brand", "") or "").strip()
+    clean_category = str(payload.get("category", "") or "generic").strip() or "generic"
+    ports = payload.get("ports", [])
+    if not isinstance(ports, list):
+        ports = []
+    now_ms = int(time.time() * 1000)
+    record = {
+        "id": clean_id,
+        "brand": clean_brand,
+        "model": clean_model,
+        "category": clean_category,
+        "ports": ports,
+        "updatedAt": now_ms,
+    }
+    with _LOCK:
+        items = []
+        if os.path.exists(MODELS_FILE):
+            try:
+                with open(MODELS_FILE, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, list):
+                        items = loaded
+            except Exception:
+                items = []
+        # 检查是否与其他不同 ID 的型号重名
+        for m in items:
+            if m.get("id") != clean_id and str(m.get("model", "")).strip().lower() == clean_model.lower():
+                raise KeyError(f"设备型号「{clean_model}」已存在，请更换其他名称")
+        existed = any(m.get("id") == clean_id for m in items)
+        new_items = [record] + [m for m in items if m.get("id") != clean_id]
+        _save_device_models_unlocked(new_items)
+    return record, existed
+
+
+def _batch_merge_device_models(incoming: list) -> list:
+    with _LOCK:
+        items = []
+        if os.path.exists(MODELS_FILE):
+            try:
+                with open(MODELS_FILE, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, list):
+                        items = loaded
+            except Exception:
+                items = []
+        by_id = {m.get("id"): m for m in items if m.get("id")}
+        by_name = {
+            str(m.get("model", "")).strip().lower(): m.get("id")
+            for m in items
+            if str(m.get("model", "")).strip()
+        }
+        for raw in incoming:
+            if not isinstance(raw, dict):
+                continue
+            cname = str(raw.get("model", "")).strip()
+            if not cname:
+                continue
+            cid = _safe_id(str(raw.get("id", ""))) or f"gm-{int(time.time() * 1000)}-{secrets.token_hex(2)}"
+            existing_id = cid if cid in by_id else by_name.get(cname.lower())
+            if existing_id:
+                continue  # 云端已有则以云端为准，避免覆盖他人最新编辑
+            rec = {
+                "id": cid,
+                "brand": str(raw.get("brand", "") or "").strip(),
+                "model": cname,
+                "category": str(raw.get("category", "") or "generic").strip() or "generic",
+                "ports": raw.get("ports", []) if isinstance(raw.get("ports"), list) else [],
+                "updatedAt": int(raw.get("updatedAt") or int(time.time() * 1000)),
+            }
+            by_id[cid] = rec
+            by_name[cname.lower()] = cid
+        merged = list(by_id.values())
+        _save_device_models_unlocked(merged)
+        return merged
+
+
+def _delete_device_model(model_id: str):
+    clean_id = _safe_id(str(model_id or ""))
+    with _LOCK:
+        items = []
+        if os.path.exists(MODELS_FILE):
+            try:
+                with open(MODELS_FILE, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, list):
+                        items = loaded
+            except Exception:
+                items = []
+        target = next((m for m in items if m.get("id") == clean_id), None)
+        if not target:
+            return False, clean_id
+        new_items = [m for m in items if m.get("id") != clean_id]
+        _save_device_models_unlocked(new_items)
+        return True, target.get("model", clean_id)
 
 
 def _list_projects():
@@ -340,6 +469,12 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
             pid = qs.get("projectId", [None])[0]
             return self._send_json(HTTPStatus.OK, {"logs": _read_logs(pid)})
 
+        if parsed.path == "/api/device-models":
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            return self._send_json(HTTPStatus.OK, {"models": _load_device_models()})
+
         if parsed.path == "/api/projects":
             if not self._require_online_view():
                 return
@@ -411,6 +546,18 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
             except Exception as exc:
                 return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
 
+        if parsed.path == "/api/device-models/batch":
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            try:
+                body = self._read_json_body() or {}
+                incoming = body.get("models", []) if isinstance(body, dict) else []
+                merged = _batch_merge_device_models(incoming)
+                return self._send_json(HTTPStatus.OK, {"models": merged})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
         if parsed.path == "/api/projects/batch":
             user = self._require_online_edit()
             if not user:
@@ -477,6 +624,29 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
             )
             return self._send_json(HTTPStatus.OK, {"user": _public_user(users[target_name])})
 
+        if parsed.path.startswith("/api/device-models/"):
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            model_id = parsed.path[len("/api/device-models/"):].strip("/")
+            try:
+                body = self._read_json_body()
+                if not isinstance(body, dict):
+                    return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON"})
+                saved, existed = _upsert_device_model(model_id, body)
+                _append_log(
+                    user["username"],
+                    "修改设备型号" if existed else "新增设备型号",
+                    saved["id"],
+                    saved["model"],
+                    f"类型：{saved['category']} · 接口 {len(saved.get('ports', []))} 个",
+                )
+                return self._send_json(HTTPStatus.OK, {"model": saved})
+            except KeyError as exc:
+                return self._send_json(HTTPStatus.CONFLICT, {"error": exc.args[0]})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
         if parsed.path.startswith("/api/projects/"):
             user = self._require_online_edit()
             if not user:
@@ -507,6 +677,19 @@ class NetTopoHandler(SimpleHTTPRequestHandler):
 
     def do_DELETE(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/device-models/"):
+            user = self._current_user()
+            if not user:
+                return self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "请先登录账号"})
+            model_id = parsed.path[len("/api/device-models/"):].strip("/")
+            try:
+                ok, mname = _delete_device_model(model_id)
+                if ok:
+                    _append_log(user["username"], "删除设备型号", model_id, mname, "从云端型号库删除")
+                return self._send_json(HTTPStatus.OK, {"deleted": ok})
+            except Exception as exc:
+                return self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+
         if parsed.path.startswith("/api/projects/"):
             user = self._require_online_edit()
             if not user:

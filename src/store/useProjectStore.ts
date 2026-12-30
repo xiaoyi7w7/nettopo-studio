@@ -27,10 +27,14 @@ import {
 import { estimateCableLength } from '../core/lengthEstimator';
 import { incrementPortName } from '../core/portGenerator';
 import {
+  apiBatchSyncDeviceModels,
   apiBatchUploadOnlineProjects,
+  apiDeleteDeviceModel,
   apiDeleteOnlineProject,
+  apiFetchDeviceModels,
   apiFetchOnlineProject,
   apiFetchOnlineProjects,
+  apiSaveDeviceModel,
   apiSaveOnlineProject,
 } from '../api/onlineApi';
 import { useAuthStore } from './useAuthStore';
@@ -49,8 +53,10 @@ interface ProjectStore {
 
   initStore: () => Promise<void>;
   fetchOnlineProjects: () => Promise<void>;
+  fetchDeviceModels: () => Promise<void>;
   exitProject: () => void;
   saveDeviceModel: (input: {
+    id?: string;
     brand?: string;
     model: string;
     category: DeviceCategory;
@@ -228,6 +234,25 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
         await db.deviceModels.bulkPut(activeModels);
       }
 
+      // 优先从云端同步共享设备型号库；若云端为空，则将本地已有型号合并上传，避免历史数据丢失
+      try {
+        const cloudModels = await apiFetchDeviceModels();
+        if (cloudModels.length > 0) {
+          activeModels = cloudModels;
+          await db.deviceModels.clear();
+          await db.deviceModels.bulkPut(cloudModels);
+        } else if (activeModels.length > 0) {
+          const merged = await apiBatchSyncDeviceModels(activeModels);
+          if (merged.length > 0) {
+            activeModels = merged;
+            await db.deviceModels.clear();
+            await db.deviceModels.bulkPut(merged);
+          }
+        }
+      } catch {
+        // 离线或未登录时降级使用本地缓存
+      }
+
       let onlineList: Project[] = [];
       const authUser = useAuthStore.getState().user;
       const canViewOnline =
@@ -273,34 +298,69 @@ export const useProjectStore = create<ProjectStore>((set, get) => {
       set({ onlineProjects: list });
     },
 
+    fetchDeviceModels: async () => {
+      const cloudModels = await apiFetchDeviceModels();
+      await db.deviceModels.clear();
+      if (cloudModels.length > 0) {
+        await db.deviceModels.bulkPut(cloudModels);
+      }
+      set({ deviceModels: cloudModels });
+    },
+
     exitProject: () => {
       set({ currentProject: null, onlineSyncState: 'idle' });
     },
 
-    saveDeviceModel: async ({ brand, model, category, ports }) => {
+    saveDeviceModel: async ({ id, brand, model, category, ports }) => {
       const cleanModel = model.trim();
-      const existing = get().deviceModels.find(
-        (m) => m.model.toLowerCase() === cleanModel.toLowerCase()
-      );
+      if (!cleanModel) {
+        throw new Error('设备型号名称不能为空');
+      }
+      const list = get().deviceModels;
+      let targetId: string;
+      let fallbackBrand: string | undefined;
+
+      if (id) {
+        // 编辑已有型号：按 id 原地修改，同时检查新名称是否与其他型号重名
+        const conflict = list.find(
+          (m) => m.id !== id && m.model.toLowerCase() === cleanModel.toLowerCase()
+        );
+        if (conflict) {
+          throw new Error(`设备型号「${cleanModel}」已存在，请更换其他名称`);
+        }
+        targetId = id;
+        fallbackBrand = undefined;
+      } else {
+        // 新增或节点弹窗快速绑定：同名覆盖，否则新建
+        const existing = list.find(
+          (m) => m.model.toLowerCase() === cleanModel.toLowerCase()
+        );
+        targetId = existing?.id ?? uid('gm');
+        fallbackBrand = existing?.brand;
+      }
+
       const record: GlobalDeviceModel = {
-        id: existing?.id ?? uid('gm'),
-        brand: brand?.trim() || existing?.brand,
+        id: targetId,
+        brand: brand !== undefined ? brand.trim() : fallbackBrand,
         model: cleanModel,
         category,
         ports: structuredClone(ports),
         updatedAt: Date.now(),
       };
-      await db.deviceModels.put(record);
+
+      const saved = await apiSaveDeviceModel(record);
+      await db.deviceModels.put(saved);
       set((state) => ({
         deviceModels: [
-          record,
-          ...state.deviceModels.filter((m) => m.id !== record.id),
+          saved,
+          ...state.deviceModels.filter((m) => m.id !== saved.id),
         ],
       }));
-      return record;
+      return saved;
     },
 
     deleteDeviceModel: async (modelId) => {
+      await apiDeleteDeviceModel(modelId);
       await db.deviceModels.delete(modelId);
       set((state) => ({
         deviceModels: state.deviceModels.filter((m) => m.id !== modelId),
