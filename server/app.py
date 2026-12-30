@@ -243,6 +243,15 @@ _load_users()
 
 
 class NetTopoHandler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        path = urlparse(self.path).path if getattr(self, "path", None) else "/"
+        # 带内容哈希的 /assets/ 可缓存，HTML 和 API 强制禁止浏览器强缓存
+        if not path.startswith("/assets/"):
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
+        super().end_headers()
+
     def _send_json(self, code: int, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
